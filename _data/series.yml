@@ -1,0 +1,22 @@
+- id: websockets
+  title: OrionX Web Editor
+  summary: How the React editor uses HTTP long polling and WebSockets to reach the .NET 10 report engine.
+  artwork: websockets
+- id: shapes
+  title: Hidden Shape Detection
+  summary: Training models to recognize hidden shapes on iOS and Android with Core ML and TensorFlow Lite.
+  artwork: shapes
+- id: fonts
+  title: Fonts & Rendering
+  summary: How OrionX measures glyphs in WPF and aligns text across PDF, PostScript, and HTML5 Canvas.
+  artwork: fonts
+- id: images
+  title: Hidden Image Viewer
+  summary: Revealing hidden images and reading QR and Data Matrix codes with GPUImage and OpenCV.
+- id: charts
+  title: .NET Data Visualization
+  summary: Rendering PDF and PostScript charts with OrionX on .NET 10 and checking where labels land on the page.
+- id: korean
+  title: 한국어 글
+  summary: 모바일 이미지 인식과 도형 디자인에 관한 개발 기록입니다.
+  lang: ko

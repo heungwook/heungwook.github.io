@@ -1,11 +1,8 @@
-## Topnav single links
-## if you want to list an external url, use external_url instead of url. the theme will apply a different link base.
-topnav:
-- title: Topnav
-  items:
-    - title: GitHub
-      external_url: https://github.com/heungwook
-    - title: Report Editor (React, Asp.Net Core)
-      external_url: https://report.oryonsoft.com/
-
-# Copyright 2024 H. Song
+- title: Home
+  url: /
+- title: Articles
+  url: /articles.html
+- title: Projects
+  url: /projects.html
+- title: About
+  url: /about_me.html

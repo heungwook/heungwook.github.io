@@ -1,5 +1,5 @@
 ---
-title: WebSocket (migration from WebAPI)
+title: Orion Web Editor in 2024
 tags: [wpf]
 keywords:
 summary: 
@@ -7,6 +7,8 @@ sidebar: mydoc_sidebar
 permalink: web_websocket_01.html
 folder: webdev
 ---
+
+> **Archive · 2024** — This article describes the .NET 8 integration. See the [current .NET 10 implementation]({{ '/doc202401_01_overview.html' | relative_url }}) for long polling and WebSocket support.
 
 ## Overview
 
@@ -21,12 +23,12 @@ In March 2024, I am integrating Orion's Web Editor module into a customer's envi
 ****
 
 - Orion Web Editor with WebAPI 
-    ![Orion Web Editor with WebAPI](WebEdit_WebAPI.png)
+    ![Orion Web Editor with WebAPI]({{ '/pages/doc202401/WebEdit_WebAPI.png' | relative_url }})
 
 *****
 
 - Orion Web Editor with Kestrel and WebSocket 
-    ![Orion Web Editor with WebSocket](WebEdit_WebSocket.png)
+    ![Orion Web Editor with WebSocket]({{ '/pages/doc202401/WebEdit_WebSocket.png' | relative_url }})
 
 ****
 
@@ -47,7 +49,7 @@ Until previous project, all my ASP.NET apps were running on Windows, so IIS had 
         > dotnet dev-certs https --trust
     - [Kestrel endpoint configuration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/endpoints?view=aspnetcore-8.0) for development/debug.
         
-        ```CSharp
+        ```csharp
         public static void Main(string[] args)
         {
             int httpsPort = ServerCfg.WebSocketPort;
@@ -98,7 +100,7 @@ Until previous project, all my ASP.NET apps were running on Windows, so IIS had 
 
     - Configure SSL (assuming the certificate's .pfx file is located in the same folder as the execution assembly).
     
-        ```CSharp
+        ```csharp
         ...
         serverOptions.Listen(IPAddress.Any, httpPort);
         serverOptions.ListenAnyIP(httpsPort, listenOptions =>
@@ -126,7 +128,7 @@ There are two types of messages: one-way and round-trip. Every message sent to t
 
 - MessageHandler Class
 
-    ```TypeScript
+    ```typescript
     export class MessageHandler {
         reconnWebSock: ReconnectingWebSocket;
         msgID: number;
@@ -203,7 +205,7 @@ There are two types of messages: one-way and round-trip. Every message sent to t
 
     - The sendData() function adds a new message handler to the message list and sends it to the Orion WebSocket Server.
 
-    ```TypeScript
+    ```typescript
     ...
     async sendData(data: object, resultCallback: ((result: ApiResult) => void), timeoutMS: number = this.defaultTimeoutMS): Promise<void> {
         this.checkDisposedMessageHandlers();
@@ -227,7 +229,7 @@ There are two types of messages: one-way and round-trip. Every message sent to t
 
     - When the response message is received within the timeout period, the message handler calls the callback function, clears itself, and is deleted from the message list.
 
-        ```TypeScript
+        ```typescript
         ...
         sockOnMessage(event: MessageEvent) {
             if (this.messagesWithCallback === null || this.messagesWithCallback.length == 0) {
@@ -253,44 +255,29 @@ There are two types of messages: one-way and round-trip. Every message sent to t
 
 ## WebSocket Server in .NET 8
 
-There is a well-designed [WebSocket Server/Client Sample](https://github.com/MV10/WebSocketExample) in .NET, and I modified it for the Orion WebSocket Server application.
+The final part of the series covers [the Kestrel server and middleware setup]({{ '/doc202401_04_websocket_server.html' | relative_url }}).
 
-As I mentioned earlier this post, Orion WebSocket Server is running under Kestrel Web Server, and there are two services running: WebSocket server service and TCP Orion message server service.
-
-    ```CSharp
-    public class Startup
+```csharp
+public class Startup
+{
+    public void ConfigureServices(IServiceCollection services)
     {
-        public void ConfigureServices(IServiceCollection services)
-        {
-            // register the background process to periodically check for new Orion server connections
-            services.AddHostedService<OrionNetService>();
-            // register our custom middleware since we use the IMiddleware factory approach
-            services.AddTransient<WebSocketMiddleware>();
-        }
+        // register the background process to periodically check for new Orion server connections
+        services.AddHostedService<OrionNetService>();
+        // register our custom middleware since we use the IMiddleware factory approach
+        services.AddTransient<WebSocketMiddleware>();
+    }
 
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+    public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+    {
+        // enable websocket support
+        app.UseWebSockets(new WebSocketOptions
         {
-            // enable websocket support
-            app.UseWebSockets(new WebSocketOptions
-            { 
-                KeepAliveInterval = TimeSpan.FromSeconds(120),
-                //ReceiveBufferSize = 4 * 1024
-            });
-            // add our custom middleware to the pipeline
-            app.UseMiddleware<WebSocketMiddleware>();
-        }
+            KeepAliveInterval = TimeSpan.FromSeconds(120),
+            //ReceiveBufferSize = 4 * 1024
+        });
+        // add our custom middleware to the pipeline
+        app.UseMiddleware<WebSocketMiddleware>();
     }
 }
-    ```
-
-### WebSocket Server
-
-
-
-
-### TCP Orion Message Server
-
-
-
-
-
+```

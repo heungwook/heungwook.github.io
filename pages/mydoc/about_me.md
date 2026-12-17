@@ -1,6 +1,8 @@
 ---
 title: About Heungwook Song
-keywords: documentation theme, jekyll, technical writers, help authoring tools, hat replacements
+nav: About
+description: Software engineer at NT Solutions. Experience, publications, and patents in printing and document design.
+listed: true
 last_updated: Feb. 29, 2024
 tags: []
 summary:
@@ -11,16 +13,15 @@ folder: mydoc
 
 
 
-## Heungwook Song
+I’m Heungwook Song, CEO and senior software engineer at NT Solutions. I work on tools for document design, high-volume printing, and image recognition.
 
-- Email: heungwook@gmail.com
-- Github Blog: https://heungwook.github.io
+[Email me](mailto:{{ site.feedback_email }}) · [GitHub]({{ site.github_profile }}) · [Projects]({{ '/projects.html' | relative_url }})
 
 ## Publications (English to Korean Translations)
 - [“The Business of Software”, Eric Sink](https://www.yes24.com/Product/Goods/2597700) by APress
-- [“The Art of Intrusion” Kevin D. Mitnick/William L. Simon](https://www.yes24.com/Product/Goods/1484500) by John Willey & Sons, Inc.
+- [“The Art of Intrusion” Kevin D. Mitnick/William L. Simon](https://www.yes24.com/Product/Goods/1484500) by John Wiley & Sons, Inc.
 - ["Craig Hunt Linux Library - Linux System Administration, 2nd Ed," Vicki Stanfield](https://www.yes24.com/Product/Goods/389942), published by Sybex
-- ["Unix Made Easy, 3rd Ed," John Muster](https://www.yes24.com/Product/Goods/352626), published by Mc-Graw Hill
+- ["Unix Made Easy, 3rd Ed," John Muster](https://www.yes24.com/Product/Goods/352626), published by McGraw Hill
 
 ## Patents
 
@@ -54,7 +55,7 @@ with Veritas Volume Manager
 - SCNA (Sun Certified Network Administrator, 1998)
 
 
-## Professional Experiences
+## Professional Experience
     
 - 2013 ~ Present, NT Solutions Inc.
     - CEO and Sr. Software Engineer
@@ -96,7 +97,3 @@ with Veritas Volume Manager
 ## Education
 - Kwangwoon University Seoul, Korea
     - Bachelor of Science in Electronic Engineering, Feb. 1996
-
-
-
-{% include links.html %}

@@ -1,0 +1,37 @@
+---
+layout: default
+title: Articles
+nav: Articles
+permalink: articles.html
+listed: true
+summary: Articles on WebSockets, .NET, machine learning, image processing, and print software.
+---
+<div class="index-page">
+  <div class="section-heading">
+    <h1>Articles</h1>
+    <a class="text-link" lang="ko" href="{{ '/index_kr.html' | relative_url }}">한국어 {% include icon.html name="arrow" %}</a>
+  </div>
+  {% if site.posts.size > 0 %}
+    <section class="series">
+      <h2>Recent posts</h2>
+      <ul class="chapters">
+        {% for post in site.posts %}
+          <li><a href="{{ post.url | relative_url }}"><span>{{ post.date | date: "%Y-%m-%d" }}</span>{{ post.title | escape }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% for series in site.data.series %}
+    {% unless series.lang == 'ko' %}
+      {% assign chapters = site.pages | where: 'series', series.id | sort: 'chapter' %}
+      <section class="series" id="{{ series.id }}">
+        <div>
+          {% if series.artwork %}<img width="160" height="81" src="{{ '/images/blog/' | append: series.artwork | append: '.svg' | relative_url }}" alt="">{% endif %}
+          <h2>{{ series.title | escape }}</h2>
+          <p>{{ series.summary }}</p>
+        </div>
+        {% include chapters.html %}
+      </section>
+    {% endunless %}
+  {% endfor %}
+</div>

@@ -1,38 +1,49 @@
 ---
-title: Using Font in PostScript with GDI+ Graphics Path
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: Reusable Glyph Paths in PostScript
+series: fonts
+chapter: 3
+updated: 2026-12-17
+summary: OrionX puts a glyph’s shape in the PostScript header. The page body decides where and how large to draw it.
 permalink: usingfonts_postscript.html
 folder: pdfpostscript
 ---
 
+Open the [PostScript output]({{ '/pages/usingfonts/ABC.ps' | relative_url }}) in Ghostview to see how Orion draws `A` and `가` using glyph outlines.
 
-## Using Font in PostScript with GDI+ Graphics Path
+![PostScript Output]({{ '/pages/usingfonts/PS_Output.png' | relative_url }})
 
-- [PostScript Output](ABC.ps) (GhostView)
+## Reuse an outline without reusing its position
 
-    ![PostScript Output](PS_Output.png)
+The .NET 10 engine starts with the [outline measured in WPF]({{ '/usingfonts_wpffontgeometry.html' | relative_url }}). A GDI+ path is a convenient way to store its points and segment types. The PostScript writer turns those segments into a named procedure.
 
-### Converting WPF Geometry To GDI+ Graphics Path
+If a report prints `A` a thousand times in the same face, the writer can define its path once. At each occurrence the page positions and scales the path before filling it. A different font or text cluster gets its own entry. This also keeps a combining mark with the character it belongs to.
 
-- Since, there is no way to convert WPF PathGeometry to GDI+ Graphics Path directly, I used [SVG Path](https://github.com/svg-net/SVG/tree/master/Source/Paths) converstion. 
-    - Fitst, WPF PathGeometry is converted to SVG Path
-    >PathGeometry lPathGeom = lGeom.GetOutlinedPathGeometry();<br/>
-    string lsGeom = lPathGeom.ToString();<br/>
-    
-    - Then, convert [SVG](https://github.com/svg-net/SVG/tree/master/Source/Paths) to GDI+ Path
-    >lsGeom = lsGeom.Replace('E', 'e');<br/>
-    Svg2.Pathing.SvgPathSegmentList llSvgPathSegments = Svg2.SvgPathBuilder.Parse(lsGeom);<br/>
-    foreach (Svg2.Pathing.SvgPathSegment lSvgPath in llSvgPathSegments)<br/>
-    {<br/>
-        lSvgPath.AddToPath(lGPath);<br/>
-    }<br/>
-    lPData = lGPath.PathData;<br/>
+When **Text baseline like PDF** is enabled, the position accounts for the difference between the PDF baseline and the baseline measured with the outline. The glyph procedure stays reusable because the adjustment belongs to the caller. The chart renderer uses the same procedures with its [own placement setting]({{ '/dotnet_datavisualization_01.html' | relative_url }}).
 
+## Convert WPF geometry to a GDI+ path
 
-```C#
+I used an [SVG path](https://github.com/svg-net/SVG/tree/master/Source/Paths) as an intermediate format. First, I extracted the outline from the WPF geometry and converted it to a string.
+
+```csharp
+PathGeometry lPathGeom = lGeom.GetOutlinedPathGeometry();
+string lsGeom = lPathGeom.ToString();
+```
+
+Then I parsed the [SVG](https://github.com/svg-net/SVG/tree/master/Source/Paths) path and added each segment to a GDI+ `GraphicsPath`.
+
+```csharp
+lsGeom = lsGeom.Replace('E', 'e');
+Svg2.Pathing.SvgPathSegmentList llSvgPathSegments = Svg2.SvgPathBuilder.Parse(lsGeom);
+foreach (Svg2.Pathing.SvgPathSegment lSvgPath in llSvgPathSegments)
+{
+    lSvgPath.AddToPath(lGPath);
+}
+lPData = lGPath.PathData;
+```
+
+The C# excerpts below come from the original two-character example. They illustrate the conversion steps. The current writer also handles multi-character clusters and per-design placement.
+
+```csharp
 public static System.Drawing.Drawing2D.PathData GeometryToGraphicsPath(System.Windows.Media.Geometry lGeom)
 {
     System.Drawing.Drawing2D.PathData lPData = null;
@@ -82,17 +93,18 @@ public static System.Drawing.Drawing2D.PathData GeometryToGraphicsPath(System.Wi
 }
 ```
 
+## Convert a GDI+ path to PostScript
 
-### GDI+ Graphics Path To PostScript Path
+`WriteUPath` uses these values in `PathData.Types` to select the PostScript drawing commands.
 
-- GDI+ Path Data contains below path commands
-    >Path value == 0x00 : Move To<br/>
-    Path value == 0x01 : Line To<br/>
-    Path value == 0x03 : Point of Cubic Bezier Spline<br/>
-    Path value == 0x80 : Close Path<br/>
+```text
+Path value == 0x00 : Move To
+Path value == 0x01 : Line To
+Path value == 0x03 : Point of Cubic Bezier Spline
+Path value == 0x80 : Close Path
+```
 
-
-```C#
+```csharp
 internal void WriteUPath(string lsPathName, PathData lPathD)
 {
     UPathHeader(lsPathName);
@@ -210,92 +222,108 @@ internal void PS_closepath()
 
 ```
 
-### Drawing GDI+ Font Path in PostScript
+## Position and rotate the text
 
-- Set position and rotation
-    >if (this.fRotation == 0F)<br/>
-    {<br/>
-        lPD.cPSBody.WriteUnicodeToASCII(String.Format("{0:0.###} {1:0.###} {2} ", <br/>
-            lptfAPos.X + lptfAdjPos.X, lptfAPos.Y - lptfAdjPos.Y, OrionPostScript.csPStranslate));<br/>
-    }<br/>
-    else<br/>
-    {<br/>
-        lPD.cPSBody.PS_translate(lptfAPos.X, lptfAPos.Y);<br/>
-        lPD.cPSBody.PS_rotate(-this.fRotation);<br/>
-        lPD.cPSBody.PS_translate(lptfAdjPos.X, -lptfAdjPos.Y);<br/>
-    }<br/>
+```csharp
+if (this.fRotation == 0F)
+{
+    lPD.cPSBody.WriteUnicodeToASCII(String.Format("{0:0.###} {1:0.###} {2} ",
+        lptfAPos.X + lptfAdjPos.X, lptfAPos.Y - lptfAdjPos.Y, OrionPostScript.csPStranslate));
+}
+else
+{
+    lPD.cPSBody.PS_translate(lptfAPos.X, lptfAPos.Y);
+    lPD.cPSBody.PS_rotate(-this.fRotation);
+    lPD.cPSBody.PS_translate(lptfAdjPos.X, -lptfAdjPos.Y);
+}
+```
 
+## Define the glyphs in the PostScript header
 
-- Font definitions of character 'A'(F_0) and '가'(F_1) in PostScript header
-    >/F_0<br/>
-    {<br/>
-    3.257 -4.542 m<br/>
-    3.221 -4.767 3.182 -4.925 3.14 -5.016 c<br/>
-    2.002 -8.121 l<br/>
-    4.536 -8.121 l<br/>
-    3.389 -5.016 l<br/>
-    3.346 -4.902 3.311 -4.744 3.281 -4.542 c<br/>
-    3.257 -4.542 l<br/>
-    h<br/>
-    2.881 -3.698 m<br/>
-    3.682 -3.698 l<br/>
-    6.46 -10.885 l<br/>
-    5.586 -10.885 l<br/>
-    4.805 -8.844 l<br/>
-    1.724 -8.844 l<br/>
-    0.996 -10.885 l<br/>
-    0.117 -10.885 l<br/>
-    2.881 -3.698 l<br/>
-    2.881 -3.698 l<br/>
-    h<br/>
-    } bind def<br/>
+The header defines `F_0` for `A` and `F_1` for `가`. The sample file also defines short names for the path commands, including `m` for `moveto` and `l` for `lineto`.
 
-    >/F_1<br/>
-    {<br/>
-    1.24 -3.185 m<br/>
-    5.64 -3.185 l<br/>
-    5.568 -5.857 4.155 -7.975 1.401 -9.537 c<br/>
-    0.84 -8.947 l<br/>
-    1.826 -8.54 2.71 -7.88 3.491 -6.969 c<br/>
-    4.272 -6.058 4.728 -5.013 4.858 -3.834 c<br/>
-    1.24 -3.834 l<br/>
-    1.24 -3.185 l<br/>
-    h<br/>
-    7.231 -2.345 m<br/>
-    7.959 -2.345 l<br/>
-    7.959 -6.227 l<br/>
-    9.648 -6.227 l<br/>
-    9.648 -6.876 l<br/>
-    7.959 -6.876 l<br/>
-    7.959 -11.764 l<br/>
-    7.231 -11.764 l<br/>
-    7.231 -2.345 l<br/>
-    7.231 -2.345 l<br/>
-    h<br/>
-    } bind def<br/>
+```postscript
+/F_0
+{
+    3.257 -4.542 m
+    3.221 -4.767 3.182 -4.925 3.14 -5.016 c
+    2.002 -8.121 l
+    4.536 -8.121 l
+    3.389 -5.016 l
+    3.346 -4.902 3.311 -4.744 3.281 -4.542 c
+    3.257 -4.542 l
+    h
+    2.881 -3.698 m
+    3.682 -3.698 l
+    6.46 -10.885 l
+    5.586 -10.885 l
+    4.805 -8.844 l
+    1.724 -8.844 l
+    0.996 -10.885 l
+    0.117 -10.885 l
+    2.881 -3.698 l
+    2.881 -3.698 l
+    h
+} bind def
 
-- Drawing character 'A', '가' in PostScript body at Page#1
+/F_1
+{
+    1.24 -3.185 m
+    5.64 -3.185 l
+    5.568 -5.857 4.155 -7.975 1.401 -9.537 c
+    0.84 -8.947 l
+    1.826 -8.54 2.71 -7.88 3.491 -6.969 c
+    4.272 -6.058 4.728 -5.013 4.858 -3.834 c
+    1.24 -3.834 l
+    1.24 -3.185 l
+    h
+    7.231 -2.345 m
+    7.959 -2.345 l
+    7.959 -6.227 l
+    9.648 -6.227 l
+    9.648 -6.876 l
+    7.959 -6.876 l
+    7.959 -11.764 l
+    7.231 -11.764 l
+    7.231 -2.345 l
+    7.231 -2.345 l
+    h
+} bind def
+```
 
-    >%%Page: 1 1<br/>
-    %%PageBoundingBox: 0 0 595 842<br/>
-    %%BeginPageSetup<br/>
-    /olddevice currentpagedevice def<br/>
-    \<\<<br/>
-    /PageSize [595 842]<br/>
-    \>\> setpagedevice<br/>
-    0 rotate 0 0 translate<br/>
-    %%EndPageSetup<br/>
-    q<br/>
-    56.693 799.37 T 0 0 0 r<br/>
-    q 0 0 T 1.9 1.9 s F_0 f Q       : CHAR 'A' = F_0<br/>
-    Q<br/>
-    q<br/>
-    56.693 771.024 T 0 0 0 r<br/>
-    q 0 0 T 1.9 1.9 s F_1 f Q       : CHAR '가' = F_1<br/>
-    Q<br/>
-    b<br/>
+## Draw the glyphs on the first page
 
-```C#
+The page body calls `F_0` and `F_1` at their respective positions and fills each outline.
+
+```postscript
+%%Page: 1 1
+%%PageBoundingBox: 0 0 595 842
+%%BeginPageSetup
+/olddevice currentpagedevice def
+<<
+/PageSize [595 842]
+>> setpagedevice
+0 rotate 0 0 translate
+%%EndPageSetup
+q
+56.693 799.37 T 0 0 0 r
+q 0 0 T 1.9 1.9 s F_0 f Q
+Q
+q
+56.693 771.024 T 0 0 0 r
+q 0 0 T 1.9 1.9 s F_1 f Q
+Q
+b
+```
+
+## Generate the page body in C#
+
+In this earlier drawing loop, follow the translation and scaling around each procedure call. The current placement calculation is described in the [WPF baseline example]({{ '/usingfonts_wpffontgeometry.html' | relative_url }}).
+
+<details class="sample" markdown="1">
+<summary>Original C# page writer</summary>
+
+```csharp
 lPD.cPSBody.PS_gsave();
 
 try
@@ -525,9 +553,4 @@ finally
 }
 ```
 
-
-
-
-
-
-
+</details>

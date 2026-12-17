@@ -1,79 +1,85 @@
 ---
-title: Drawing Texts in PDF
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: Embedding Fonts and Keeping PDF Text Searchable
+series: fonts
+chapter: 5
+updated: 2026-12-17
+summary: For the sample string A가, a PDF reader needs two things. It needs the glyphs to display the page and a mapping back to the original text for search and copy.
 permalink: usingfonts_pdf.html
 folder: pdfpostscript
 ---
 
+[Open the two-character PDF]({{ '/pages/usingfonts/ABC.pdf' | relative_url }}) and try copying the letters. The same shapes appear in the [PostScript]({{ '/usingfonts_postscript.html' | relative_url }}) and [Canvas]({{ '/usingfonts_html5canvas.html' | relative_url }}) examples. The PDF preserves text information as well.
 
-## Drawing Texts in PDF
+![The Latin A and Korean 가 in the original PDF sample]({{ '/pages/usingfonts/PDF_Output.png' | relative_url }})
 
-### Using TTF/OTF fonts with embedding subset
+## Inspect the sample
 
-- Emgedding fonts are required to view and print PDF documents without environtal restrictions. If the pc doesn't have fonts that are used in PDF, the viewer tries to find font resource in the PDF file, in case the fonts are not embedded in the PDF, the texts cannot be seen correctly.
+A large CJK font can add several megabytes to a document. The OrionX PDF writer normally embeds a subset containing the glyphs needed for the job. Two command-line checks show what was written to this particular file.
 
-- Embedding fonts makes the PDF file bigger, because the size of font file with CJK(Chinese - 30,000~150,000 characters in unicode, Japanese, Korean - 11,000 characters) fonts is few mega bytes or larger. So, we need subset embedding for embedding only used characters in the PDF document. 
+```sh
+pdffonts ABC.pdf
+pdftotext -layout ABC.pdf -
+```
 
-    >lPdfBFont = FontFactory.GetFont(lsFontNameEng, BaseFont.IDENTITY_H, BaseFont.EMBEDDED).BaseFont;<br/>
-    lPdfBFont.Subset = true;</br>
+The first command reports a subset of Malgun Gothic with Identity-H encoding, embedded font data, and a Unicode map. The second extracts `A` and `가` on separate lines. Those checks answer different questions. A page can look right even when copying its text gives the wrong characters.
 
-### Drawing Texts in PDF Page
+## Choose the face and the glyph
 
-- Set position and rotation with transformation
+The .NET 10 report writer uses OrionX's iTextSharp-based library. When the font manager selects a file, the writer checks that the resolved face belongs to that file. It can load the face directly when a name lookup finds a different file.
 
-    >lPdfContent.SetFontAndSize(lPdfBFont, lfFontSize * lfFontAdjustScale);<br/>
-    iTextSharp.awt.geom.AffineTransform lTransA = new iTextSharp.awt.geom.AffineTransform();<br/>
+Some older Korean fonts have a Windows code-page character map and no Unicode map. For supported non-symbol fonts, the library translates the legacy mapping into Unicode while reading the font. This lets the writer find a glyph that would otherwise appear missing.
 
-    if (lCD.fRotation == 0F)<br/>
-    {<br/>
-        lTransA.Translate(lptfAPos.X + lptfAdjPos.X, lptfAPos.Y - lptfAdjPos.Y);<br/>
-    }<br/>
-    else<br/>
-    {<br/>
-        lTransA.Translate(lptfAPos.X, lptfAPos.Y);<br/>
-        lTransA.Rotate(-(lCD.fRotation * Math.PI / 180.0));<br/>
-        lTransA.Translate(lptfAdjPos.X, -lptfAdjPos.Y);<br/>
-    }<br/>
-    lPdfContent.Transform(lTransA);<br/>
+For a character the face genuinely lacks, the **Text baseline like PDF** setting also affects fallback. With that option and font substitution enabled, the writer can use the configured substitute if the system recognizes it and it contains the glyph. Otherwise the PDF default font is the fallback.
 
-- Set Hoizontal/Vertical Flip
+## When the visible letters are paths
 
-    >if (lCD.cbFontFlipHorz || lCD.cbFontFlipVert)<br/>
-    {<br/>
-        lPdfContent.SaveState();<br/>
-        if (lCD.cbFontFlipVert)<br/>
-            lPdfContent.ConcatCTM(1, 0, 0, -1, 0, OrionConfigInfo.UCNV.GetPointFromPixel((float)lSZFCH.CharHeight, lPD.fHeightDPI) / 2F);<br/>
-        if (lCD.cbFontFlipHorz)<br/>
-            lPdfContent.ConcatCTM(-1, 0, 0, 1, OrionConfigInfo.UCNV.GetPointFromPixel((float)lSZFCH.CharWidth, lPD.fWidthDPI) * 1F, 0);<br/>
-    }<br/>
+A variable font can produce different outlines from the same file. When the font manager is active and the WPF face differs from the file's default instance, OrionX can paint the selected outline for a glyph and add invisible text for search and copy.
 
- 
-- Place Text
+There is a practical difference when editing the exported PDF. Changing the invisible text alone leaves the visible outline in place. To change those letters, edit the report and export it again.
 
-    >lPdfContent.SetTextRise(0F);<br/>
-    lPdfContent.SetLeading(0F);<br/>
-    lPdfContent.BeginText();<br/>
-    <br/>
-    if (lCD.bFontStyleItalic)<br/>
-    {<br/>
-        float lfItalicization = lfFontSize / 50F;<br/>
-        lPdfContent.SaveState();<br/>
-        lPdfContent.ConcatCTM(1F, 0F, lfItalicization, 1F, 0F, 0F);<br/>
-        lPdfContent.ShowText(lSZFCH.CH.ToString());<br/>
-        lPdfContent.RestoreState();<br/>
-    }<br/>
-    else<br/>
-    {<br/>
-        lPdfContent.ShowText(lSZFCH.CH.ToString());<br/>
-    }<br/>
-    <br/>
-    lPdfContent.EndText();<br/>
+## Positioning text
 
+The writer keeps a text cluster together when drawing it. For ordinary unflipped text using the newer placement option, the italic shear is a constant 0.21 about the baseline. The earlier implementation calculated shear from the font size, so changing the point size also changed the slant.
 
+The excerpts below show the rotation and mirroring steps in my original report writer. The [WPF example]({{ '/usingfonts_wpffontgeometry.html' | relative_url }}) shows how other outputs align with the PDF baseline.
 
+<details class="sample" markdown="1">
+<summary>Original C# transforms for rotation and mirroring</summary>
 
+**Position and rotate the text**
 
+Set the font size and build an affine transformation for the text. When the rotation angle is zero, a single translation places the text. For rotated text, move to the rotation point, rotate, then apply the position adjustment.
 
+```csharp
+lPdfContent.SetFontAndSize(lPdfBFont, lfFontSize * lfFontAdjustScale);
+iTextSharp.awt.geom.AffineTransform lTransA = new iTextSharp.awt.geom.AffineTransform();
+
+if (lCD.fRotation == 0F)
+{
+    lTransA.Translate(lptfAPos.X + lptfAdjPos.X, lptfAPos.Y - lptfAdjPos.Y);
+}
+else
+{
+    lTransA.Translate(lptfAPos.X, lptfAPos.Y);
+    lTransA.Rotate(-(lCD.fRotation * Math.PI / 180.0));
+    lTransA.Translate(lptfAdjPos.X, -lptfAdjPos.Y);
+}
+lPdfContent.Transform(lTransA);
+```
+
+**Flip the text horizontally or vertically**
+
+A negative scale on the horizontal or vertical axis mirrors the text. The translation offsets depend on the character dimensions.
+
+```csharp
+if (lCD.cbFontFlipHorz || lCD.cbFontFlipVert)
+{
+    lPdfContent.SaveState();
+    if (lCD.cbFontFlipVert)
+        lPdfContent.ConcatCTM(1, 0, 0, -1, 0, OrionConfigInfo.UCNV.GetPointFromPixel((float)lSZFCH.CharHeight, lPD.fHeightDPI) / 2F);
+    if (lCD.cbFontFlipHorz)
+        lPdfContent.ConcatCTM(-1, 0, 0, 1, OrionConfigInfo.UCNV.GetPointFromPixel((float)lSZFCH.CharWidth, lPD.fWidthDPI) * 1F, 0);
+}
+```
+
+</details>

@@ -1,99 +1,132 @@
 ---
-title: Using Font in HTML-5 Canvas with GDI+ Graphics Path
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: Drawing Text on Canvas Without Losing Spacing
+series: fonts
+chapter: 4
+updated: 2026-12-17
+summary: The browser draws paths that OrionX generates from font outlines. Good spacing depends on keeping the fractional distance between those paths.
 permalink: usingfonts_html5canvas.html
 folder: pdfpostscript
 ---
 
+The [HTML output]({{ '/pages/usingfonts/ABC000001.html' | relative_url }}) shows how Orion draws `A` and `가` on a canvas using paths generated from GDI+.
 
+![HTML Output]({{ '/pages/usingfonts/HTML_Output.png' | relative_url }})
 
-## Using Font in HTML-5 Canvas with GDI+ Graphics Path 
+## Why a line gets shorter
 
-- [HTML Output](ABC000001.html)
+Suppose each glyph advances the cursor by 2.4 pixels. Dropping the fraction at every step moves the cursor only 10 pixels after five steps. The intended position is 12 pixels. With a long account number, that small difference can put the last digit visibly out of alignment.
 
-    ![HTML Output](HTML_Output.png)
+The .NET 10 Canvas writer accumulates the fractional advances first. For each positive advance it moves by the difference between the new integer position and the last one. In this example the steps are 2, 2, 3, 2, and 3 pixels.
 
-### Converting GDI+ Graphics Path to HTML-5 Canvas Path
+{% include canvas-advance.html %}
 
-- Javascript function for character 'A'(F1) and '가'(F2) definition
+Here is the calculation in JavaScript for the same five advances.
 
-    >function F1(_c){<br/>
-    _c.beginPath();<br/>
-    _c.moveTo(52,72);<br/>
-    _c.bezierCurveTo(51,75,50,78,50,79);<br/>
-    _c.lineTo(32,129);<br/>
-    _c.lineTo(72,129);<br/>
-    _c.lineTo(54,79);<br/>
-    _c.bezierCurveTo(53,78,52,75,52,72);<br/>
-    _c.lineTo(52,72);<br/>
-    _c.closePath();<br/>
-    _c.moveTo(46,59);<br/>
-    _c.lineTo(58,59);<br/>
-    _c.lineTo(102,172);<br/>
-    _c.lineTo(88,172);<br/>
-    _c.lineTo(76,140);<br/>
-    _c.lineTo(27,140);<br/>
-    _c.lineTo(16,172);<br/>
-    _c.lineTo(2,172);v
-    _c.lineTo(46,59);<br/>
-    _c.lineTo(46,59);<br/>
-    _c.closePath();<br/>
-    }<br/>
-    function F2(_c){<br/>
-    _c.beginPath();<br/>
-    _c.moveTo(20,50);<br/>
-    _c.lineTo(89,50);<br/>
-    _c.bezierCurveTo(88,93,66,126,22,151);<br/>
-    _c.lineTo(13,142);<br/>
-    _c.bezierCurveTo(29,135,43,125,55,110);<br/>
-    _c.bezierCurveTo(68,96,75,79,77,61);<br/>
-    _c.lineTo(20,61);<br/>
-    _c.lineTo(20,50);<br/>
-    _c.closePath();<br/>
-    _c.moveTo(114,37);<br/>
-    _c.lineTo(126,37);<br/>
-    _c.lineTo(126,99);<br/>
-    _c.lineTo(153,99);<br/>
-    _c.lineTo(153,109);<br/>
-    _c.lineTo(126,109);<br/>
-    _c.lineTo(126,186);<br/>
-    _c.lineTo(114,186);<br/>
-    _c.lineTo(114,37);<br/>
-    _c.lineTo(114,37);<br/>
-    _c.closePath();<br/>
-    }<br/>
+```javascript
+let position = 0
+let drawn = 0
+for (const advance of [2.4, 2.4, 2.4, 2.4, 2.4]) {
+  position += advance
+  const next = Math.floor(position)
+  console.log(next - drawn)
+  drawn = next
+}
+```
 
-- Javascript function for drawing characters to HTML BODY
+This horizontal correction applies to older reports too. The separate **Text baseline like PDF** option controls vertical placement for eligible text.
 
-    >function drawPage1() {<br/>
-    cx.save();<br/>
-    cx.translate(472,354);<br/>
-    cx.strokeStyle='rgba(0,0,0,1)';<br/>
-    cx.fillStyle='rgba(0,0,0,1)';<br/>
-    cx.save();<br/>
-    cx.translate(0,0);<br/>
-    cx.translate(0,0);<br/>
-    F1(cx);<br/>
-    cx.fill();<br/>
-    cx.restore();<br/>
-    cx.restore();<br/>
-    cx.save();<br/>
-    cx.translate(472,590);<br/>
-    cx.strokeStyle='rgba(0,0,0,1)';<br/>
-    cx.fillStyle='rgba(0,0,0,1)';<br/>
-    cx.save();<br/>
-    cx.translate(0,0);<br/>
-    cx.translate(0,0);<br/>
-    F2(cx);<br/>
-    cx.fill();<br/>
-    cx.restore();<br/>
-    cx.restore();<br/>
-    }<br/>
+## Define the glyph paths
 
-```C#
+The engine can reuse a drawing function when the text cluster, font, output resolution, size, and scale match. In the sample file, `F1` traces the outline of `A` and `F2` traces `가`.
+
+```javascript
+function F1(_c){
+    _c.beginPath();
+    _c.moveTo(52,72);
+    _c.bezierCurveTo(51,75,50,78,50,79);
+    _c.lineTo(32,129);
+    _c.lineTo(72,129);
+    _c.lineTo(54,79);
+    _c.bezierCurveTo(53,78,52,75,52,72);
+    _c.lineTo(52,72);
+    _c.closePath();
+    _c.moveTo(46,59);
+    _c.lineTo(58,59);
+    _c.lineTo(102,172);
+    _c.lineTo(88,172);
+    _c.lineTo(76,140);
+    _c.lineTo(27,140);
+    _c.lineTo(16,172);
+    _c.lineTo(2,172);
+    _c.lineTo(46,59);
+    _c.lineTo(46,59);
+    _c.closePath();
+}
+
+function F2(_c){
+    _c.beginPath();
+    _c.moveTo(20,50);
+    _c.lineTo(89,50);
+    _c.bezierCurveTo(88,93,66,126,22,151);
+    _c.lineTo(13,142);
+    _c.bezierCurveTo(29,135,43,125,55,110);
+    _c.bezierCurveTo(68,96,75,79,77,61);
+    _c.lineTo(20,61);
+    _c.lineTo(20,50);
+    _c.closePath();
+    _c.moveTo(114,37);
+    _c.lineTo(126,37);
+    _c.lineTo(126,99);
+    _c.lineTo(153,99);
+    _c.lineTo(153,109);
+    _c.lineTo(126,109);
+    _c.lineTo(126,186);
+    _c.lineTo(114,186);
+    _c.lineTo(114,37);
+    _c.lineTo(114,37);
+    _c.closePath();
+}
+```
+
+## Draw both glyphs on the canvas
+
+`drawPage1` moves the canvas context (`cx`) into position, calls each function, and fills the resulting path.
+
+```javascript
+function drawPage1() {
+    cx.save();
+    cx.translate(472,354);
+    cx.strokeStyle='rgba(0,0,0,1)';
+    cx.fillStyle='rgba(0,0,0,1)';
+    cx.save();
+    cx.translate(0,0);
+    cx.translate(0,0);
+    F1(cx);
+    cx.fill();
+    cx.restore();
+    cx.restore();
+    cx.save();
+    cx.translate(472,590);
+    cx.strokeStyle='rgba(0,0,0,1)';
+    cx.fillStyle='rgba(0,0,0,1)';
+    cx.save();
+    cx.translate(0,0);
+    cx.translate(0,0);
+    F2(cx);
+    cx.fill();
+    cx.restore();
+    cx.restore();
+}
+```
+
+## Convert a GDI+ path to canvas commands
+
+This excerpt from the original exporter shows how `WriteGraphicsPath` reads the points and their types from `PathData` and writes the JavaScript commands used above. Rounding a point within one path is separate from calculating the distance to the next glyph.
+
+<details class="sample" markdown="1">
+<summary>Original C# path writer</summary>
+
+```csharp
 public static void WriteGraphicsPath(StringBuilder lSB, string Ctx, PathData lPathD)
 {
     try
@@ -226,3 +259,4 @@ public static void lineTo(StringBuilder lSB, string Ctx, int x, int y)
 }
 ```
 
+</details>

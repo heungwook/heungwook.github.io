@@ -1,0 +1,10 @@
+<ol class="chapters">
+  {% for chapter in chapters %}
+    <li>
+      <a href="{{ chapter.url | relative_url }}"{% if page.url == chapter.url %} aria-current="page"{% endif %}>
+        <span>{{ chapter.chapter | prepend: '0' }}</span>
+        {{ chapter.title | escape }}
+      </a>
+    </li>
+  {% endfor %}
+</ol>

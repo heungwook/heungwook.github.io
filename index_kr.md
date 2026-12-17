@@ -1,12 +1,13 @@
 ---
-title: "Projects Blog - Updating..."
-keywords: 
-tags: []
-sidebar: mydoc_sidebar
+layout: page
+title: 한국어 글
+lang: ko
+listed: true
 permalink: index_kr.html
-summary: 다양한 소프트웨어 개발 프로젝트 수행하면서 기록해야할 경험과 기술적 이슈등을 정리하는 블로그입니다.
+summary: 모바일 이미지 인식과 도형 디자인에 관한 개발 기록입니다.
 ---
 
+{% assign chapters = site.pages | where: 'series', 'korean' | sort: 'chapter' %}
+{% include chapters.html %}
 
-
-{% include links.html %}
+[영어 글 전체 보기]({{ '/articles.html' | relative_url }})

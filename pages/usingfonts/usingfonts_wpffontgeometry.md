@@ -1,81 +1,63 @@
 ---
-title: Using WPF Font Geomotry
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: Measuring a WPF Glyph and Its Baseline
+series: fonts
+chapter: 2
+updated: 2026-12-17
+summary: The outline tells me what to draw. The baseline recorded with it tells me where to put it on the page.
 permalink: usingfonts_wpffontgeometry.html
 folder: usingfonts
 ---
 
-## Using WPF Font Geometry
+In the first version of my font cache, I kept the outline that WPF returned from `BuildGeometry`. The missing piece was the distance from the layout origin to the baseline. Estimating it from the height of a font worked for some families and shifted others.
 
-### Getting WPF Font Geometry
+## Capture both values together
 
-```C#
-public static Geometry BuildGeometry(string lsFntFamily, string lsCH, double positionXDiu, double positionYDiu)
+This standalone .NET 10 WPF example measures a text cluster at 10 points. A cluster can include a base letter and a combining mark. Passing the entire string keeps those marks with the letter.
+
+```csharp
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+
+public static class GlyphExample
 {
-    System.Windows.Media.Geometry lGeom = null;
-
-    try
+    public static (Geometry Outline, double BaselinePt) Measure(
+        string cluster, Typeface face, CultureInfo culture)
     {
-        System.Windows.Media.FormattedText lFTXT = new System.Windows.Media.FormattedText(lsCH,
-                                                            System.Threading.Thread.CurrentThread.CurrentUICulture,
-                                                            FlowDirection.LeftToRight,
-                                                            new Typeface(lsFntFamily),
-                                                            UCNV.GetDIUFromPoint(_DEFFONTSIZE),
-                                                            System.Windows.Media.Brushes.Black);
+        const double dipPerPoint = 96.0 / 72.0;
+        var layout = new FormattedText(
+            cluster, culture, FlowDirection.LeftToRight, face,
+            10 * dipPerPoint, Brushes.Black, 1.0);
 
-        lGeom = lFTXT.BuildGeometry(new Point(positionXDiu, positionYDiu));
+        return (layout.BuildGeometry(new Point(0, 0)),
+                layout.Baseline / dipPerPoint);
     }
-    catch (Exception lExe)
-    {
-        lGeom = null;
-        ORIONDEBUG.LOG(LogInfo.EnumLogLevel.ERROR, "WpfFontCache::BuildGeometry()", lExe);
-    }
-
-    return lGeom;
 }
 ```
 
-### Drawing WPF Font Geometry
+WPF returns the baseline in device-independent pixels. The example converts it to points. OrionX stores that measurement with the cached geometry and the path data it derives for other renderers. The text layout has its own culture so a change to the designer's menu language doesn't change the outline.
 
-- Set rotation
-    >Matrix lMtrx = new Matrix();<br/>
-    if (lCD.fRotation != 0F)<br/>
-    {<br/>
-        Point lptRotateCenterPercent = WPF.UC_Item.GetRotateCenterPercent(lCD);<br/>
-        lMtrx.RotateAt(lCD.fRotation, lSzTBoxDIU.Width * lptRotateCenterPercent.X, lSzTBoxDIU.Height * lptRotateCenterPercent.Y);<br/>
-    }<br/>
-    lCD.cItemCanvas.RenderTransform = new MatrixTransform(lMtrx);<br>
+## Place a glyph on the PDF baseline
 
-- Get geometry from cache
-    >System.Windows.Media.Geometry lGeom = GlyphInfoCache.GetWpfGeomCache(lGlyph, lPD.fWidthDPI, lPD.fHeightDPI, ldFontSize, ldFontScaleW, 1F);
+Suppose an outline measured at 10 pt has a baseline 8 pt below its origin. At 15 pt, the distance is `8 × 15 / 10 = 12 pt`. If the PDF baseline is 11.5 pt below the top of the line, the outline origin belongs at `11.5 − 12 = −0.5 pt`. With the Y axis increasing downward, that moves the outline up half a point.
 
-- Set Italic, Horizontal/Vertical Flips
-    >lMtrx = ((MatrixTransform)lGeom.Transform).Matrix;<br/>
-    if (lCD.cbFontFlipVert)<br/>
-        lMtrx.Append(new Matrix(1, 0, 0, -1, 0, UCNV.GetDIUFromPixel(lSZFCH.CharHeight, lPD.fHeightDPI)));<br/>
-    if (lCD.cbFontFlipHorz)<br/>
-        lMtrx.Append(new Matrix(-1, 0, 0, 1, UCNV.GetDIUFromPixel(lSZFCH.GapHorz, lPD.fWidthDPI), 0));<br/>
-    if (lCD.bFontStyleItalic)<br/>
-    {<br/>
-        double ldItalicization = -0.35;// -lfFontSizePX / UCNV.GetPixelFromPoint(50F, lPD.fWidthDPI);<br/>
-        lMtrx.Append(new Matrix(1, 0, ldItalicization, 1, UCNV.GetDIUFromPixel(lSZFCH.CharHeight, lPD.fWidthDPI) * 0.35, 0));<br/>
-    }<br/>
-    lGeom.Transform = new MatrixTransform(lMtrx);<br/>
+```csharp
+double scaledBaseline = measuredBaselinePt * fontSizePt / 10.0;
+double originY = pdfBaselineY - scaledBaseline;
+```
 
-- Set font size
-    - WPF Font is extracted 10-point of size, and scale it to actual size when used
-    >double ldFontSizeScale = ldFontSizePT / GlyphInfoCache._DEFFONTSIZE;<br/>
-    ldFontScaleW *= ldFontSizeScale;<br/>
-    ldFontScaleH *= ldFontSizeScale;<br/>
-    lGeom = lGlyph.cGeom.Clone();<br/>
-    System.Windows.Media.Matrix lMtrx = new System.Windows.Media.Matrix();<br/>
-    lMtrx.Scale(ldFontScaleW, ldFontScaleH);<br/>
-    lGeom.Transform = new MatrixTransform(lMtrx);<br/>
+This is why I measure the outline itself. A general typeface metric can differ from the baseline of the formatted line. Measuring the requested family can also give the wrong answer when a substitute face supplies the glyph.
 
-```C#
+## Compatibility with older designs
+
+With **Text baseline like PDF** enabled, OrionX applies this adjustment to ordinary text when it has a measured outline. Rich text uses the outline's baseline to align it with the bottom of the line. Flipped plain-text items and outlines without a usable measurement retain their earlier positioning. Text along a path has its own placement rules.
+
+The following excerpt is from my earlier WPF implementation. It shows the original rotation, scaling, and flip transforms before the baseline adjustment was added.
+
+<details markdown="1" class="sample">
+<summary>Original WPF drawing loop</summary>
+
+```csharp
 ...
 
 Matrix lMtrx = new Matrix();
@@ -208,7 +190,4 @@ public static bool DrawPathData_WPF(Canvas lCNVS, OD_PageData lPD, OD_ColumnData
 ...
 ```
 
-
-
-
-
+</details>

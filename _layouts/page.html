@@ -1,68 +1,57 @@
 ---
 layout: default
 ---
-
-<div class="post-header">
-   <h1 class="post-title-main">{{ page.title }}</h1>
-</div>
-
-{% if page.simple_map == true %}
-
-<script>
-    $(document).ready ( function(){
-        $('.box{{page.box_number}}').addClass('active');
-    });
-</script>
-
-{% include custom/{{page.map_name}}.html %}
-
-{% elsif page.complex_map == true %}
-
-<script>
-    $(document).ready ( function(){
-        $('.modalButton{{page.box_number}}').addClass('active');
-    });
-</script>
-
-{% include custom/{{page.map_name}}.html %}
-
+{% if page.series %}
+  {% assign series = site.data.series | where: 'id', page.series | first %}
+  {% assign chapters = site.pages | where: 'series', series.id | sort: 'chapter' %}
+  {% assign prev_index = page.chapter | minus: 2 %}
+  {% if prev_index >= 0 %}{% assign previous = chapters[prev_index] %}{% endif %}
+  {% assign following = chapters[page.chapter] %}
 {% endif %}
-
-<div class="post-content">
-
-   {% if page.summary %}
-    <div class="summary">{{page.summary}}</div>
-   {% endif %}
-
-    {% unless page.toc == false %}
-    {% include toc.html %}
-    {% endunless %}
-
-
-    {% if site.github_editme_path %}
-
-    <a target="_blank" rel="noopener" href="https://github.com/{{site.github_editme_path}}{{page.path}}" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit me</a>
-
+<div class="reading{% if series %} with-aside{% endif %}">
+  <article>
+    {% if series %}
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="{{ '/articles.html' | relative_url }}">Articles</a>
+        <span>/</span>
+        {% if page.lang == 'ko' %}
+          <a href="{{ '/index_kr.html' | relative_url }}">{{ series.title }}</a>
+        {% else %}
+          <a href="{{ '/articles.html' | relative_url }}#{{ series.id }}">{{ series.title | escape }}</a>
+        {% endif %}
+        {% if chapters.size > 1 %}<span>/</span> {{ page.chapter }} of {{ chapters.size }}{% endif %}
+      </nav>
     {% endif %}
-
-   {{content}}
-
-    <div class="tags">
-        {% if page.tags != null %}
-        <b>Tags: </b>
-        {% assign projectTags = site.data.tags.allowed-tags %}
-        {% for tag in page.tags %}
-        {% if projectTags contains tag %}
-        <a href="{{ "tag_" | append: tag | append: ".html" }}" class="btn btn-default navbar-btn cursorNorm" role="button">{{page.tagName}}{{tag}}</a>
+    <h1>{{ page.title | escape }}</h1>
+    {% if page.updated %}
+      <time class="article-date" datetime="{{ page.updated | date: '%Y-%m-%d' }}">Updated {{ page.updated | date: "%B %-d, %Y" }}</time>
+    {% endif %}
+    {% if page.summary %}<p class="lede">{{ page.summary | escape }}</p>{% endif %}
+    {% if page.nav == 'About' %}{% include toc.html %}{% endif %}
+    <div class="prose">{{ content }}</div>
+    {% if series %}
+      <nav class="pager" aria-label="Continue reading">
+        {% if previous %}
+          <a href="{{ previous.url | relative_url }}"><span>← Previous</span>{{ previous.title | escape }}</a>
         {% endif %}
-        {% endfor %}
+        {% if following %}
+          <a href="{{ following.url | relative_url }}"><span>Next →</span>{{ following.title | escape }}</a>
+        {% else %}
+          <a href="{{ '/articles.html' | relative_url }}"><span>More writing →</span>All articles</a>
         {% endif %}
-    </div>
-
-
-
+      </nav>
+    {% endif %}
+  </article>
+  {% if series %}
+    <aside>
+      {% if chapters.size > 1 %}
+        <nav aria-label="Articles in this series">
+          <h2>{{ series.title | escape }}</h2>
+          {% include chapters.html %}
+        </nav>
+      {% endif %}
+      {% include toc.html %}
+      <a class="source" href="https://github.com/{{ site.repository }}/blob/main/{{ page.path }}">View source {% include icon.html name="external" %}</a>
+    </aside>
+  {% endif %}
 </div>
-
-{{site.data.alerts.hr_shaded}}
-
-

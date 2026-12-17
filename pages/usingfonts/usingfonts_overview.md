@@ -1,51 +1,52 @@
 ---
-title: Overivew
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: How OrionX Keeps Text Aligned Across Formats
+series: fonts
+chapter: 1
+updated: 2026-12-17
+summary: A line of text can have the right font and still sit too high in PostScript or drift left on a canvas. OrionX treats the shape, baseline, and advance of each glyph separately.
 permalink: usingfonts_overview.html
 folder: usingfonts
 ---
 
-## Overview
+Consider the two characters `A` and `가`. A reader should see the same pair in the WPF designer, the web preview, and the printed report. But a PDF viewer can draw text using an embedded font, while a browser drawing an outline only knows the points on a path.
 
-Orion Report Designer supports various output formats including PDF, PostScript, HTML-5, Images(png, jpg, tiff, bmp) and also supports WPF, WinForms, Web design user interfaces.
-Each output handles text fonts in different ways, 
+The [sample PDF]({{ '/pages/usingfonts/ABC.pdf' | relative_url }}), [PostScript file]({{ '/pages/usingfonts/ABC.ps' | relative_url }}), and [Canvas page]({{ '/pages/usingfonts/ABC000001.html' | relative_url }}) show the same pair. Try selecting the text in the PDF, then open the Canvas page and inspect the drawing commands.
 
-- WPF supports TTF(TreuType Font) and OTF(OpenType Font)
-- WinForms only supports TTF
-- PostScript supports PS specific fonts which are not compatible with other output formats
-- HTML supports TTF/OTF, WOFF, WOFF2
+## Which machine has the font?
 
-Drawing the exactly same text in different output formats is a key issue. 
+The OrionX .NET 10 engine can run on a different machine from the browser and web server. The [web editor]({{ '/doc202401_01_overview.html' | relative_url }}) asks that engine for its font catalog. This gives the editor access to the same list used for output, even when the web host runs on another operating system.
 
-So, for the unified way of drawing texts in PDF, PostScript, HTML-5 Canvas, WPF and WinForms, WPF font geometry would be a good choice. WPF can extract font geometry from TTF/OTF font files and WPF geometry can be converted to GDI+ Graphics Path. GDI+ Graphics Path also converted to PostScript path and HTML-5 Canvas Path. 
+A family name alone can still be ambiguous. Two files can share a name, and a selected face may lack a particular character. OrionX checks the face and the characters it can draw. When a character needs a substitute, the substitute brings its own measurements.
 
-Using path based text presentation requires some tricks for better speed and smaller outputs.
+## What each output needs
 
-- WPF Geometries/GDI+ graphics pathes should be cached
-    - Extracting geometry from font file and converion takes time
-- PostScript and HTML-5 Canvas font pathes should be reused
-    - In PostScript, once a character is used, put its path into the header of PS file then call the definition when reuse the character
-    - In HTML, the path of a character is defined as a function at the top of JavaScript, then the function is called where the character appears
-- PostScript header and body should be compressed
-- To support extended font styles like reverse-order, flips(horizontally, vertically), width-height ratio, outlined, character gap, line gap all output formats should have commands for transforming the pathes 
+| Output | What OrionX supplies |
+|---|---|
+| [WPF]({{ '/usingfonts_wpffontgeometry.html' | relative_url }}) | The outline and its measured baseline from the same text layout. |
+| [PostScript]({{ '/usingfonts_postscript.html' | relative_url }}) | Named glyph procedures that the page can reuse at different positions. |
+| [HTML5 Canvas]({{ '/usingfonts_html5canvas.html' | relative_url }}) | JavaScript functions for paths and translations between glyphs. |
+| [PDF]({{ '/usingfonts_pdf.html' | relative_url }}) | Usually text and embedded font data. Some variable-font instances need visible outlines as well. |
 
-- Web Version of Designer UI
+## Two settings for two different problems
 
-    ![Web Version of Designer UI](OrionDesigner_WebUI.png)
+**Text baseline like PDF** aligns ordinary and rich text in outline-based outputs with the PDF reference. **Chart text position like PDF** controls the vertical position of PostScript chart labels and the order of wrapped lines in charts. A chart title can move independently of a text box placed directly above it.
 
-- WPF Version of Designer UI
+The engine enables both options for a new design. Files saved before each option existed keep the earlier behavior for that option. A new document created from a web template inherits the template's settings. When comparing a blank design with an existing report, check those settings before changing font sizes.
 
-    ![WPF Version of Designer UI](OrionDesigner_WPF.png)
+For a worked example with labels, see [PDF and PostScript charts in OrionX]({{ '/dotnet_datavisualization_01.html' | relative_url }}).
 
-- WinForms Version of Designer UI
+## Earlier Orion designer interfaces
 
-    ![WinForms Version of Designer UI](OrionDesigner_WinForms.png)
+These screenshots show the three interfaces from the original report designer project.
 
+### Web
 
+![Web Version of Designer UI]({{ '/pages/usingfonts/OrionDesigner_WebUI.png' | relative_url }})
 
+### WPF
 
+![WPF Version of Designer UI]({{ '/pages/usingfonts/OrionDesigner_WPF.png' | relative_url }})
 
+### WinForms
 
+![WinForms Version of Designer UI]({{ '/pages/usingfonts/OrionDesigner_WinForms.png' | relative_url }})

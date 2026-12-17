@@ -1,77 +1,76 @@
 ---
-title: .NET DataVisualization for Creating PDF, PostScript Charts 
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: PDF and PostScript Charts in OrionX on .NET 10
+series: charts
+chapter: 1
+updated: 2026-12-17
+summary: The designer shows a bitmap preview. The print job can still write the chart’s axes, curves, and labels directly into PDF or PostScript.
 permalink: dotnet_datavisualization_01.html
 folder: dotnetdev
 ---
 
-## Overview
+A two-inch square chart at 600 dpi needs 1,200 × 1,200 pixels. That is 1.44 million pixels before compression, even if the chart consists of a few lines and labels. Multiply that work by two charts per statement and a thousand statements, and the choice of output format starts to matter.
 
-As you may know, .NET provides nice [Data Visualization features](https://github.com/dotnet/winforms-datavisualization/tree/main).
+![Sample charts in the original Orion project]({{ '/pages/dotnetdev/chart_samples.png' | relative_url }})
 
-![Chart Sample Images](chart_samples.png)
+## From a chart to a page
 
-But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, etc) and creating high-resolution images takes much time. Also, does not supoort PDF and PostScript outputs for volume printing.
+I started with the [Windows Forms Data Visualization library](https://github.com/dotnet/winforms-datavisualization/tree/main). I wanted to keep its chart layout and add print output in RGB, CMYK, or grayscale. Today the OrionX engine references the Windows .NET 10 edition of `Orion.DataVisualization`.
 
-- Why PDF and PostScript outputs
-    - The size of PDF/PostScript charts in high-resolution output is normally 10kb ~ 50kb per chart, but the size of raster image charts(.png, .jpg, .tif formats) may have 1mb ~ 5mb size.
-    - Much faster creation, comparing to bitmap charts.
-    - Let's assume we create a chart with 2x2-inch (600 dpi resultion). Drawing raster chart image needs to handle 1,200x1,200=1,440,000 pixels and each pixel contains 3 or 4 bytes of memory, this will cause slow and huge outputs. But, for vector outputs like PDF/PostScript, drawing lines/circles/stroke/fill commands just need few bytes and creating rasterized images that requires much computing power and memory will be done by PDF viewers(like Adobe Acrobat PDF Reader) or printers.
-    - PostScript and PDF also support CMYK, printing color images requires CMYK color-space for precise colors.
+The chart can take three routes.
 
-- PDF, PostScript Chart Features
-    - Support CMYK color-space
-    - 100% vector graphics
-    - Fonts and reusable objects(images) are not duplicated in PDF and PostScript output
-    - iTextSharp(PDF) and custom PostScript libraries are used
-    - Features above result faster speed and smaller outputs
+- **PDF.** `SavePDF` can draw into a page that the report writer already has open. The renderer writes PDF drawing operations through the iTextSharp-based output layer.
+- **PostScript.** `SavePS` emits paths and calls reusable glyph procedures. Both print paths still use GDI+ for parts of their drawing work.
+- **Preview.** For a bitmap preview, the engine creates a temporary RGB PDF of the chart and rasterizes it. This explains why a label can look right in the designer and still need a separate check in the PostScript output.
 
-- Source code for [.NET 8 Data Visualization with PDF and PostScript](https://github.com/heungwook/NET8_DataVisualization)
+![The original Orion chart designer]({{ '/pages/dotnetdev/OrionChartDesigner.png' | relative_url }})
 
-- Chart Designer
+## Keep the physical size constant
 
-    ![Chart Designer](OrionChartDesigner.png)
+A two-inch chart on a 300 dpi page occupies 600 page pixels. For chart layout, OrionX converts that rectangle to 1,200 units on a 600 dpi grid. A 600 dpi page starts with 1,200 pixels and needs no conversion. Both print paths lay out the same two-inch chart on the same grid.
 
+This is a coordinate system for layout. It doesn't force the PDF or PostScript writer to embed a 1,200-pixel image.
 
-## Implementation of PDF & PostScript Charts
+## When labels move in PostScript
 
-.NET Data Visualization library uses GDI+ for drawing chart's components like X-Y axis lines, ellipses and label texts. So, I've implemented PDF and PostScript warappers to replace all GDI+ drawing methods that are used in chart drawing.
+Take a chart label such as `1,200원`. The chart uses the series font for the value label. If that face lacks the last glyph, the renderer may need a substitute with a different baseline.
 
-### Performance Comparisons: PDF vs PostScript vs Image Charts
+The **Chart text position like PDF** option positions the PostScript outlines against the PDF text baseline. It also puts wrapped chart lines in top-to-bottom order in both outputs. The separate [Text baseline like PDF setting]({{ '/usingfonts_overview.html' | relative_url }}) controls regular report text.
 
-- Creating 1,000 pages(A4, each page has 2 charts) outputs
+New designs enable the chart option. Older files without the setting preserve their original placement. When a web design starts from a template, check the template's saved value. Matching the positions alone cannot make two different substitute fonts look identical.
 
-    |    | PDF Chart (CMYK Color-Space) | PostScript Chart | Image Chart |
-    |----|:---------:|:----------------:|:-----------:|
-    | Creation Time | 14 seconds | 10 seconds | 35 minutes |
-    | File Size | 7,362 kb | 2,641 kb | 430 mb | 
+## A 2,000-chart comparison
 
-- [PDF Chart Sample - CMYK Color-Space](Charts_2000Charts_1000Pages_14sec.pdf)
+My original March 2024 run put two charts on each of 1,000 A4 pages. These are the recorded results from that run. I haven't repeated the timing on the .NET 10 engine.
 
-    ![PDF Chart Sample](ChartPDF_CMYK.png)
+| Output | Time | File size |
+|---|---|---|
+| [CMYK PDF]({{ '/pages/dotnetdev/Charts_2000Charts_1000Pages_14sec.pdf' | relative_url }}) | 14 seconds | 7,538,214 bytes |
+| [PostScript]({{ '/pages/dotnetdev/Charts_2000Charts_1000Pages_10sec.ps' | relative_url }}) | 10 seconds | 2,704,384 bytes |
+| 600 dpi images | 35 minutes | About 430 MB |
 
+The next article shows [how to inspect those files and time a new run]({{ '/dotnet_high_performance_01.html' | relative_url }}).
 
-- [PostScript Chart Sample](Charts_2000Charts_1000Pages_10sec.ps)
+<details class="sample" markdown="1">
+<summary>Compare the three original output samples</summary>
 
-    ![PostScript Chart Sample](ChartPS.png)
+![PDF chart sample in CMYK]({{ '/pages/dotnetdev/ChartPDF_CMYK.png' | relative_url }})
 
+![PostScript chart sample]({{ '/pages/dotnetdev/ChartPS.png' | relative_url }})
 
-- Image Chart Sample - 600x600 dpi in PNG format
+![PNG chart sample at 600 dpi]({{ '/pages/dotnetdev/ChartPNG_600x600DPI.png' | relative_url }})
 
-    ![Image Chart Sample](ChartPNG_600x600DPI.png)
+</details>
 
+## The original .NET 8 implementation
 
+The public [.NET 8 Data Visualization project](https://github.com/heungwook/NET8_DataVisualization) shows the earlier implementation. It references supporting projects outside that repository. In `ChartWinControl.cs`, start with `SavePDF` and `SavePS`, then follow a single `DrawLine` call through the renderers. The .NET 10 implementation also passes chart text placement options into the print paths.
 
-### Entry Points to Create PDF, PostScript Charts
-
-- SavePDF(), SavePS() methods in ChartWinControls.cs are the entry points for PDF, PostScript charts creation. And, these methods initialize the rendering information of PDF and PostScript.
+<details class="sample" markdown="1">
+<summary>Original .NET 8 chart writer excerpts</summary>
 
 - SavePDF() Method
 
-    ```C#
+    ```csharp
     // -ChartPDF
 
     public void SavePDF(string lsPdfFile, System.Windows.Point chartLocation, PdfGraphicsInfo.EnumColorSpace lColorSpace, OrionX2.OrionFont.FontManagerConfig fontMgr, bool lbUseKValueCMYKEqual)
@@ -144,7 +143,7 @@ But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, e
 
 - SavePS() Method
 
-    ```C#
+    ```csharp
     // -ChartPS
 
     public void SavePS(System.Windows.Point chartLocation, PdfGraphicsInfo.EnumColorSpace colorSpace, OrionX2.OrionFont.FontManagerConfig fontMgr, Dictionary<string, PSFontData> ldctPSFonts, Stream lStrmHeader, Stream lStrmBody)
@@ -178,14 +177,14 @@ But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, e
     ```
 
 
-### GDI+, PDF, PostScript Rendering Code
+**Drawing a line in each format**
 
 
 - RenderGDI Code
 
-    - _graphics is GDI+ System.Drawing.Graphics object and it calls GDI+ DrawLine() methods.
+    - `_graphics` is a GDI+ `System.Drawing.Graphics` object.
 
-    ```C#
+    ```csharp
     ...
     public void DrawLine(
                 Pen pen,
@@ -200,9 +199,9 @@ But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, e
 
 - RenderingGraphicsPDF Code
 
-    - this.cPdfCnts is iTextSharp's PdfContentsBytes object and it draws a line on PDF page. 
+    - `this.cPdfCnts` writes the line into the PDF content stream.
 
-    ```C#
+    ```csharp
     ...
     public void DrawLine(
         Pen pen,
@@ -226,9 +225,9 @@ But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, e
 
 - PSGraphicsInfo Code
 
-    - PS_moveto()/PS_lineto() methods create PostScript commands to draw a line. 
+    - `PS_moveto()` and `PS_lineto()` write the PostScript path.
 
-    ```C#
+    ```csharp
     ...
     internal static string csPSmoveto = "m";
     internal static string csPSlineto = "l";
@@ -261,3 +260,4 @@ But, .NET Data Visualization only supports RGB raster image charts(.png, .jpg, e
     }
     ```
 
+</details>

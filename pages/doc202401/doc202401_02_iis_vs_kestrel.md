@@ -1,129 +1,39 @@
 ---
-title: 02. IIS vs Kestrel for HTTPS and WSS
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: IIS, Kestrel, and the OrionX Browser Connection
+series: websockets
+chapter: 2
+updated: 2026-12-17
+summary: A page can load over HTTPS even when the editor cannot exchange commands. I check the browser connection and the engine connection separately.
 permalink: doc202401_02_iis_vs_kestrel.html
 folder: doc202401
 ---
 
-## IIS vs Kestrel for HTTPS and WSS
+## What happened in 2024
 
-### IIS and Backend Services
+For the original storefront integration, I used IIS to handle HTTPS and secure WebSocket connections. During testing, the TCP connection to the report server became unstable. I could reproduce the difference between that setup and my Kestrel development environment, but I never isolated the cause. The experience was specific to that deployment.
 
-Initially, I configured the SSL WebSocket service through IIS, because IIS handles all aspects of web connections, including the SSL certificate and HTTPS connections. Therefore, there was nothing to do on the application side for SSL and HTTPS. However, it did not work as I tested in the development environment using Kestrel. With IIS, the backend TCP socket server was very unstable, and I couldn't determine the cause. I just suspect that the threading of the IIS worker process might have affected it.
+At the time, I configured the certificate directly in Kestrel. The [original integration notes]({{ '/web_websocket_01.html' | relative_url }}) show the .NET 8 approach. The current .NET 10 host uses the ASP.NET Core hosting configuration for its endpoints. Its startup code registers both WebSocket middleware and HTTP polling routes.
 
-### Kestrel with SSL Certificate
+## What a working session looks like
 
-Until previous project, all my ASP.NET apps were running on Windows, so IIS had handled all HTTP/HTTPS connections. I've never configured SSL for an ASP.NET app with Kestrel. Here are the steps to configure Kestrel SSL services.
+With the editor open, inspect the browser's Network panel. The first useful indication is the reply to `GetServerConfig`. Its `BrowserTransportMode` value tells the TypeScript client how to connect.
 
-- Development Environment
+| Configured mode | Expected browser activity |
+|---|---|
+| `polling` | A connection request, a pending HTTP poll, and separate requests for editor commands. Each completed poll starts the next wait. |
+| `websocket` | A WebSocket connection to `/ws` carries editor commands and replies. Collaboration has its own channel. |
 
-    - [Create Self-signed certificate for localhost SSL](https://learn.microsoft.com/en-us/dotnet/core/additional-tools/self-signed-certificates-guide#create-a-self-signed-certificate)
-        > dotnet dev-certs https -ep $env:USERPROFILE\.aspnet\https\localhost.pfx -p PASSWD<br/>
-        > dotnet dev-certs https --trust
-    - [Kestrel endpoint configuration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/endpoints?view=aspnetcore-8.0) for development/debug.
-        
-        ```CSharp
-        public static void Main(string[] args)
-        {
-            int httpsPort = ServerCfg.WebSocketPort;
-            int httpPort = ServerCfg.OrionWebSocketPort;
+The ASP.NET Core host exposes both choices through the web application. They share its HTTP listener. Spring Boot supports the polling routes only. For that host, set `orion.transport-mode` explicitly to `polling` and verify the returned value.
 
-            Host.CreateDefaultBuilder(args)
-                .ConfigureWebHostDefaults(webBuilder =>
-                {
-                    webBuilder.ConfigureKestrel(serverOptions =>
-                    {
-                        serverOptions.Listen(IPAddress.Any, httpPort);
-                        serverOptions.ListenAnyIP(httpsPort, listenOptions =>
-                        {
-                            listenOptions.UseHttps(httpsOptions =>
-                            {
-                                var localhostCert = CertificateLoader.LoadFromStoreCert(
-                                    "localhost", "My", StoreLocation.CurrentUser,
-                                    allowInvalid: true);
-                                var certs = new Dictionary<string, X509Certificate2>(StringComparer.OrdinalIgnoreCase)
-                                    {
-                                        { "localhost", localhostCert },
-                                    };
+## Why a pending request can be healthy
 
-                                httpsOptions.ServerCertificateSelector = (connectionContext, name) =>
-                                {
-                                    if (name != null && certs.TryGetValue(name, out var cert))
-                                    {
-                                        return cert;
-                                    }
+With the default settings, an idle poll can stay open for up to 25 seconds. If the engine responds after 40 milliseconds, the server can return that reply immediately. There is no 25-second delay between edits.
 
-                                    return localhostCert;
-                                };
-                            });
-                        });
+Try opening the font menu in a fresh session. In polling mode, look for a send request and a result on the poll that was already waiting. A successful send means the web host accepted the message. It says nothing yet about which fonts the engine returned.
 
-                    });
-                    webBuilder.UseStartup<Startup>();
-                })
-                .Build()
-                .Run();
-        }
-        ```
-    
-    - Listening ports with no Main(string[]) configuration
+## Separating two kinds of failure
 
-        ```CSharp
-        using Microsoft.AspNetCore.Server.Kestrel.Https;
-        using System.Net;
-        using System.Security.Cryptography.X509Certificates;
+- **The editor never connects.** Check the selected mode first. In polling mode a missing WebSocket upgrade is expected. In WebSocket mode, the browser should establish the connection through the proxy.
+- **The connection opens but commands never finish.** Check whether the response channel stays open and whether the web host has an engine process for this session. Switching the browser transport leaves the engine connection unchanged.
 
-        var builder = WebApplication.CreateBuilder(args);
-
-        builder.WebHost.ConfigureKestrel(serverOptions => {
-            serverOptions.Listen(IPAddress.Any, 8891);
-            serverOptions.ListenAnyIP(8892, listenOptions =>
-            {
-                listenOptions.UseHttps(httpsOptions =>
-                {
-                    var localhostCert = CertificateLoader.LoadFromStoreCert(
-                        "localhost", "My", StoreLocation.CurrentUser,
-                        allowInvalid: true);
-                    var certs = new Dictionary<string, X509Certificate2>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        { "localhost", localhostCert },
-                    };
-
-                    httpsOptions.ServerCertificateSelector = (connectionContext, name) =>
-                    {
-                        if (name != null && certs.TryGetValue(name, out var cert))
-                        {
-                            return cert;
-                        }
-
-                        return localhostCert;
-                    };
-                });
-            });
-        });
-        ```
-
-- Production Configuration
-
-    - Purchase an SSL certificate and convert it to a .pfx file.
-
-    - Configure SSL (assuming the certificate's .pfx file is located in the same folder as the execution assembly).
-    
-        ```CSharp
-        ...
-        serverOptions.Listen(IPAddress.Any, httpPort);
-        serverOptions.ListenAnyIP(httpsPort, listenOptions =>
-        {
-            listenOptions.UseHttps(httpsOptions =>
-            {
-                string curAssemblyPath = new System.Uri(System.Reflection.Assembly.GetExecutingAssembly().Location).LocalPath;
-                string assemblyFolder = Path.GetDirectoryName(curAssemblyPath);
-                string certPath = Path.Combine(assemblyFolder, "webedit01.oryonsoft.com.pfx");
-                listenOptions.UseHttps(certPath, "PASSWD");
-            });
-        });
-        ...
-        ```
+The distinction matters when a site uses a reverse proxy. Changing how a browser reaches Kestrel and changing where OrionX runs are independent deployment decisions.

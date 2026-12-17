@@ -1,0 +1,10 @@
+<figure id="advance-demo" class="advance-demo">
+  <label for="steps">Number of advances <output for="steps">5</output></label>
+  <input type="range" id="steps" min="1" max="30" value="5" disabled>
+  <div>Drop each fraction <span>10 px</span></div>
+  <div class="track"><div style="width:13.8889%"></div></div>
+  <div>Accumulate first <span>12 px</span></div>
+  <div class="track"><div style="width:16.6667%"></div></div>
+  <figcaption>Each advance is 2.4 px. The two cursor positions differ by <strong>2 px</strong>.</figcaption>
+</figure>
+<script defer src="{{ '/js/canvas-advance.js' | relative_url }}"></script>

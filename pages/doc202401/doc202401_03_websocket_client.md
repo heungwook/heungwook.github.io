@@ -1,185 +1,57 @@
 ---
-title: 03. WebSocket Client in TypeScript
-tags: []
-keywords:
-summary: 
-sidebar: mydoc_sidebar
+title: One TypeScript Client for Long Polling and WebSockets
+series: websockets
+chapter: 3
+updated: 2026-12-17
+summary: The editor can have several commands in flight. Each reply carries the ID of the command it completes, even when replies arrive out of order.
 permalink: doc202401_03_webwocket_client.html
 folder: doc202401
 ---
 
+Imagine opening a report and asking for the font list while the first page is drawing. The smaller font request might finish first. If the client simply ran the oldest callback, the drawing code would receive a list of font names.
 
-### Reconnecting WebSocket Client Library
+## Choose the transport once
 
-There is a TypeScript library([Reconnecting WebSocket](https://github.com/pladaria/reconnecting-websocket)) featuring automatic reconnection when the connection is lost.  
+The React clients for ASP.NET Core and Spring Boot read the server configuration before opening the editor session. Despite its historical name, `WebSocketConfig` also manages HTTP long polling.
 
-Since the initial connection or reconnection occurs asynchronously, if the code requires establishing a WebSocket connection before execution, the code below with delay() and timeout methods is useful.
+- In polling mode, the client opens a logical session and starts waiting for replies. It sends commands with separate HTTP requests.
+- In WebSocket mode, the ASP.NET Core edition uses a [reconnecting WebSocket](https://github.com/pladaria/reconnecting-websocket). The client waits for the connection to open before sending commands.
 
-- Waiting for connection
+Both paths expose a ready state and a close operation. That lets a control wait for the editor connection without having to know which transport is active.
 
-    ```TypeScript
-    ...
-    async delay(milliseconds: number) {
-        return new Promise(resolve => {
-            setTimeout(resolve, milliseconds);
-        });
-    }
+## Match the reply before calling the handler
 
-    async waitForConnecting(waitTimeoutMS: number = 3000): Promise<void> {
-        await this.delay(100);
-        console.log('initDesign() - wait for connection...');
-        let timeElapsed = 0;
-        while (timeElapsed <= waitTimeoutMS) {
-            if (this.webSocketCfg.reconnWebSock
-                && this.webSocketCfg.reconnWebSock.readyState === ReconnectingWebSocket.OPEN) {
-                console.log("WebSocket Connected!!");
-                break;
-            }
-            await this.delay(100);
-            timeElapsed += 100;
-        }
-        if (timeElapsed > waitTimeoutMS) {
-            console.log("WebSocket Connection Timeout!!");
-        }
-    }
+Here is a small TypeScript model of the matching rule. It uses a map to make the lookup explicit. The OrionX client keeps a list of pending handlers, each with a timer.
 
-    async initDesign(waitForConnecting: boolean = false, waitTimeoutMS: number = 3000): Promise<void> {
-        await this.webSocketCfg.connectWebSocket();
-        if (waitForConnecting) {
-            await this.waitForConnecting(waitTimeoutMS);
-        }
-    ...
-    ```
+```typescript
+type Reply = { id: number, value: unknown }
+type Handler = (value: unknown) => void
+const pending = new Map<number, Handler>()
 
-### Send Data Timeout and Callback
+function receive(reply: Reply) {
+  const complete = pending.get(reply.id)
+  if (!complete) return
+  pending.delete(reply.id)
+  complete(reply.value)
+}
 
-There are two types of messages: one-way and round-trip. Every message sent to the Orion Report Server receives a response to confirm that the message was processed by the Orion. The Message Handler class keeps track of each message, including handling message timeouts. 
+pending.set(41, value => console.log("Page", value))
+pending.set(42, value => console.log("Fonts", value))
 
-- MessageHandler Class
+receive({ id: 42, value: ["Example Sans"] })
+receive({ id: 41, value: { page: 1 } })
+```
 
-    ```TypeScript
-    export class MessageHandler {
-        reconnWebSock: ReconnectingWebSocket;
-        msgID: number;
-        resultCallback: (result: ApiResult) => void | null;
-        timeSpan: TimeSpan;
-        timeoutMS: number;
-        timeoutID: any;
-        retryCount: number;
-        retryMax: number;
-        data: string;
-        timeoutCallback: (event: MessageEvent) => void | null;
-        result: ApiResult | null;
-        success: boolean;
-        isDisposed: boolean;
+The font handler runs first. Removing the entry before invoking the handler also prevents a duplicate reply from completing the same request twice.
 
-        constructor(reconnWebSock: ReconnectingWebSocket, msgID: number, resultCallback: (result: ApiResult) => void,
-            timeoutMS: number, data: string, timeoutCallback: (event: MessageEvent) => void | null) {
-            this.reconnWebSock = reconnWebSock;
-            this.msgID = msgID;
-            this.resultCallback = resultCallback;
-            this.timeSpan = TimeSpan.zero;
-            this.timeoutMS = timeoutMS; // 0 = no timeout
-            this.retryCount = 0;
-            this.retryMax = 3;
-            this.data = data;
-            this.timeoutCallback = timeoutCallback;
-            this.result = null;
-            this.success = false;
-            this.isDisposed = false
-            //
-            this.dispose = this.dispose.bind(this);
-            this.timerTick = this.timerTick.bind(this);
-            //
-            this.timeoutID = null;
-            if (this.timeoutMS > 0) {
-                this.timeoutID = setTimeout(this.timerTick, this.timeoutMS);
-            }
+The real client clears the associated timer when it finds a match. A polling response can contain several frames. Editor replies go through the same matching logic as WebSocket messages, while collaboration events go to a separate handler.
 
-        }
+## Waiting again and sending again
 
-        dispose() {
-            this.isDisposed = true;
-            if (this.timeoutID !== null) {
-                clearTimeout(this.timeoutID);
-            }
-        }
+Once a request has a pending handler, the client starts a timer. Its retry counter can be misleading. With the current default timer, the handler waits ten seconds, then schedules two more waits. After roughly thirty seconds without a matching reply, it reports a timeout through the callback. The timer never resends the edit.
 
-        timerTick() {
-            this.retryCount++;
-            if (this.retryCount < this.retryMax) {
-                this.timeoutID = setTimeout(this.timerTick, this.timeoutMS);
-            } else {
-                if (this.timeoutCallback) {
-                    const apiResult: ApiResult = new ApiResult();
-                    apiResult.msgID = this.msgID;
-                    apiResult.success = false;
-                    apiResult.message = `Sending msgID: ${this.msgID} exceeded retry count. data = ${this.data}`;
-                    const msgEvent: MessageEvent = new MessageEvent('timeout', { data: JSON.stringify(apiResult) });
-                    this.timeoutCallback(msgEvent);
-                }
-                this.dispose();
-            }
-        }
-    }
-    ```
+A command sent before the transport is ready may never acquire a pending handler. That’s why the font menu waits for readiness and sets its own deadline for the request.
 
+The difference between a timeout and a retry matters for a command such as inserting a page. A missing reply leaves the outcome uncertain. Sending the command again could insert a second page.
 
-- One-way message
-
-    - No callback function is provided.
-    - When the dummy response (the receipt for successful transfer) from Orion Server is not received within the timeout period, it records a timeout message to the console.
-
-- Round-trip message
-
-    - The sendData() function adds a new message handler to the message list and sends it to the Orion WebSocket Server.
-
-        ```TypeScript
-        ...
-        async sendData(data: object, resultCallback: ((result: ApiResult) => void), timeoutMS: number = this.defaultTimeoutMS): Promise<void> {
-            this.checkDisposedMessageHandlers();
-
-            if (this.reconnWebSock?.readyState !== ReconnectingWebSocket.OPEN) {
-                console.log("sendData() ERR : this.reconnWebSock?.readyState !== WebSocket.OPEN");
-                return;
-            }
-
-            data = { '@MSGID': this.messageCount, ...data };
-            const jsonData = JSON.stringify(data);
-            const msgHandle = new MessageHandler(
-                this.reconnWebSock, this.messageCount++,
-                resultCallback, timeoutMS, jsonData, this.sockOnMessage);
-            msgHandle.retryMax = this.defaultRetryMax;
-            this.messagesWithCallback.push(msgHandle);
-            this.reconnWebSock.send(jsonData);
-        }
-        ...
-        ```
-
-    - When the response message is received within the timeout period, the message handler calls the callback function, clears itself, and is deleted from the message list.
-
-        ```TypeScript
-        ...
-        sockOnMessage(event: MessageEvent) {
-            if (this.messagesWithCallback === null || this.messagesWithCallback.length == 0) {
-                return;
-            }
-            const result: ApiResult = JSON.parse(event.data);
-            const handlerIndex: number = this.messagesWithCallback.findIndex(MSG => MSG.msgID === result.msgID);
-            if (handlerIndex < 0) {
-                console.log("handlerIndex < 0 : sockOnMessage() : " + result.message);
-                return;
-            }
-            this.messagesWithCallback[handlerIndex].dispose();
-            const resultCallback = this.messagesWithCallback[handlerIndex].resultCallback;
-            this.messagesWithCallback.splice(handlerIndex, 1);
-            if (resultCallback) {
-                resultCallback(result);
-            } 
-            this.checkDisposedMessageHandlers();
-        }
-        ...
-        ```
-
-
-
+The [ASP.NET Core session handler]({{ '/doc202401_04_websocket_server.html' | relative_url }}) explains why an HTTP send can succeed before the editor sees a result.
