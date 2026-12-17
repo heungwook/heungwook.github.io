@@ -1,0 +1,55 @@
+.dcop-demo {
+  --teal: #137367;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 1.6em 0;
+  padding: clamp(14px, 3vw, 26px);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .dcop-demo { --teal: #63ddc1; }
+.dcop-demo svg { display: block; width: min(100%, 520px); margin: 0 auto 1em; }
+.dcop-demo text { text-anchor: middle; fill: var(--ink); font-size: 18px; font-weight: 570; }
+.dcop-demo .sample-glyph { font-size: 64px; font-weight: 720; }
+.dcop-demo label, .dcop-demo legend { font-weight: 600; }
+.dcop-demo output { float: right; color: var(--link); }
+.dcop-demo input { accent-color: var(--link); cursor: pointer; }
+.dcop-demo input[type="range"] { width: 100%; height: 32px; margin: 4px 0 0; }
+.dcop-demo figcaption { border-top: 1px solid var(--line); padding-top: 12px; }
+.dcop-demo figcaption strong, #crop-equation { color: var(--ink); white-space: nowrap; }
+
+.sheet-layout { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 32px; }
+.contact-sheet {
+  --side: 4;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(var(--side), 1fr);
+  grid-template-rows: repeat(var(--side), 1fr);
+  width: min(100%, 256px);
+  aspect-ratio: 1;
+  border: 1px solid var(--teal);
+  margin-inline: auto;
+  background: var(--soft);
+}
+.contact-sheet div {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--surface);
+  line-height: 1;
+}
+.contact-sheet small { font-size: max(10px, 15cqw / var(--side)); color: var(--teal); font-weight: 680; }
+.contact-sheet b { font-size: calc(54cqw / var(--side)); }
+.sheet-layout > div + div { flex: 1 1 220px; }
+.sheet-layout fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sheet-layout legend { padding: 0; }
+.sheet-layout label { display: inline-flex; align-items: center; gap: 5px; min-height: 42px; cursor: pointer; margin-right: 6px; }
+.sheet-layout input { width: 16px; height: 16px; margin: 0; }
+.sheet-layout dl { display: grid; grid-template-columns: 1fr auto; margin: 8px 0; gap: 4px; color: var(--body); }
+.sheet-layout dd { margin: 0; text-align: right; font-weight: 680; color: var(--teal); }
+@media (max-width: 540px) {
+  .dcop-demo text:not(.sample-glyph) { font-size: 22px; }
+  .sheet-layout { font-size: .94rem; }
+}

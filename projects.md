@@ -1,7 +1,7 @@
 ---
 title: Projects
 nav: Projects
-description: OrionX Report Designer on .NET 10 and a timeline of software projects in printing, web development, and image recognition.
+description: OrionX Report Designer on .NET 10, DCOP pattern recognition on mobile devices, and a timeline of printing and software projects.
 permalink: projects.html
 listed: true
 ---
@@ -28,10 +28,22 @@ The desktop tools use WPF and WinForms. The React and TypeScript editor works wi
 - [Fonts and rendering]({{ '/usingfonts_overview.html' | relative_url }}) — how to keep Latin and Korean text aligned across print and web output.
 - [Charts in .NET 10]({{ '/dotnet_datavisualization_01.html' | relative_url }}) — how OrionX places chart labels in PDF and PostScript.
 
+## DCOP Pattern Recognition
+{: #dcop }
+
+How much of a printed page should a phone send to a model? I explored three answers while building readers for small printed shapes. Each project puts the work of locating and identifying a shape in a different place.
+
+- [DCOPML]({{ '/dcopml.html' | relative_url }}) runs a detector on iOS and Android. The Android reader can follow a small area as the phone moves.
+- [DCOPAI]({{ '/dcopai.html' | relative_url }}) finds candidate shapes on the iPhone and sends numbered crops to a remote vision model for classification.
+- [DCOPGemma]({{ '/dcopgemma.html' | relative_url }}) uses a fine-tuned Gemma model on the iPhone to generate labels and bounding boxes. The camera experiment stops at detection.
+
+[Read the series]({{ '/articles.html#dcop' | relative_url }}) · [한국어로 읽기]({{ '/index_kr.html#dcop-ko' | relative_url }}){:lang="ko"}
+
 ## Project history
 
 | Period | Project | Technologies |
 |---|---|---|
+| 2026 | [DCOPML, DCOPAI and DCOPGemma](#dcop) | Swift, Kotlin, Core ML, LiteRT, vision APIs, LoRA, LiteRT-LM |
 | From Mar 2024 | [OrionX Web Editor]({{ '/doc202401_01_overview.html' | relative_url }}) | React, TypeScript, ASP.NET Core, Spring Boot, HTTP long polling, WebSocket |
 | Jun – Dec 2023 | [Hidden Shape Creation and Detection]({{ '/doc202301_01.html' | relative_url }}) | YOLOv8, TensorFlow Lite, GPUImage, Swift, Kotlin, .NET 8, WPF |
 | Aug – Nov 2023 | [Hidden Image Viewer and Barcode Detector]({{ '/doc202302_01.html' | relative_url }}) | Swift, Kotlin, GPUImage, OpenCV |

@@ -1,0 +1,23 @@
+<figure class="dcop-demo" id="sheet-demo">
+  <div class="sheet-layout">
+    <div class="contact-sheet" aria-hidden="true">
+      {% for i in (1..25) %}
+        <div{% if i > 16 %} hidden{% endif %}><small>{{ i }}</small><b>{% cycle 'B','N','R','A','E','T','K','M','D','R','Y','A','P','E','K','S','R','D','S','A','X','C','N','B','T' %}</b></div>
+      {% endfor %}
+    </div>
+    <div>
+      <fieldset disabled>
+        <legend>{% if page.lang == 'ko' %}시트 한 장의 격자{% else %}Grid per sheet{% endif %}</legend>
+        {% for size in (1..5) %}{% if size == 1 or size >= 4 %}
+          <label><input type="radio" name="grid" value="{{ size }}"{% if size == 4 %} checked{% endif %}> {{ size }} × {{ size }}</label>
+        {% endif %}{% endfor %}
+      </fieldset>
+      <dl aria-live="polite">
+        <dt>{% if page.lang == 'ko' %}한 장의 최대 글자 수{% else %}Cells per sheet{% endif %}</dt><dd>16</dd>
+        <dt>{% if page.lang == 'ko' %}필요한 시트 수{% else %}Sheets needed{% endif %}</dt><dd>3</dd>
+        <dt>{% if page.lang == 'ko' %}마지막 장의 글자 수{% else %}Letters on last sheet{% endif %}</dt><dd>1</dd>
+      </dl>
+    </div>
+  </div>
+  <figcaption>{% if page.lang == 'ko' %}가상의 글자 33개 중 첫 장을 표시합니다. 격자를 바꾸면 같은 크기의 시트에 들어가는 글자 수가 달라집니다.{% else %}First sheet of 33 sample letters. Change the grid to see how much room each letter gets on the same size sheet.{% endif %}</figcaption>
+</figure>

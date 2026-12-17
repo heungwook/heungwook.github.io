@@ -21,7 +21,7 @@ layout: default
   </div>
   <div class="features">
     {% for series in site.data.series %}
-      {% if series.artwork %}
+      {% if series.featured %}
         {% assign chapters = site.pages | where: 'series', series.id | sort: 'chapter' %}
         <a class="feature" href="{{ chapters.first.url | relative_url }}">
           <div class="cover {{ series.artwork }}">
@@ -43,6 +43,7 @@ layout: default
     <a class="text-link" href="{{ '/projects.html' | relative_url }}">All projects {% include icon.html name="arrow" %}</a>
   </div>
   <a class="project-row" href="{{ '/projects.html#orion' | relative_url }}"><strong>OrionX Report Designer</strong> <span>.NET 10, WPF, React, TypeScript</span>{% include icon.html name="arrow" %}</a>
+  <a class="project-row" href="{{ '/projects.html#dcop' | relative_url }}"><strong>DCOP Pattern Recognition</strong> <span>Core ML, LiteRT, vision APIs, Gemma</span>{% include icon.html name="arrow" %}</a>
   <a class="project-row" href="{{ '/doc202302_01.html' | relative_url }}"><strong>Hidden Image Viewer</strong> <span>Swift, Kotlin, GPUImage, OpenCV</span>{% include icon.html name="arrow" %}</a>
   <a class="project-row" href="{{ '/dotnet_datavisualization_01.html' | relative_url }}"><strong>PDF and PostScript Charts</strong> <span>.NET 10, GDI+, iTextSharp</span>{% include icon.html name="arrow" %}</a>
 </section>

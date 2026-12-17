@@ -9,7 +9,7 @@ layout: none
     {
       "title": {{ doc.title | jsonify }},
       "url": {{ doc.url | relative_url | jsonify }},
-      "featured": {% if doc.chapter == 1 and series.artwork %}true{% else %}false{% endif %},
+      "featured": {% if doc.chapter == 1 and series.featured %}true{% else %}false{% endif %},
       "series": {{ series.title | default: site.title | jsonify }},
       "text": {{ doc.content | markdownify | strip_html | normalize_whitespace | truncate: 3000 | append: ' ' | append: doc.summary | append: ' ' | append: series.summary | jsonify }}
     }{% unless forloop.last %},{% endunless %}

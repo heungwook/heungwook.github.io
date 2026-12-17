@@ -1,4 +1,5 @@
 <details class="toc" hidden>
-  <summary>On this page</summary>
-  <nav aria-label="On this page"></nav>
+  {% assign toc_label = 'On this page' %}{% if page.lang == 'ko' %}{% assign toc_label = '이 글의 목차' %}{% endif %}
+  <summary>{{ toc_label }}</summary>
+  <nav aria-label="{{ toc_label }}"></nav>
 </details>

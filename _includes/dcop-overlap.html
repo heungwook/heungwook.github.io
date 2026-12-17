@@ -1,0 +1,14 @@
+<figure class="dcop-demo" id="overlap-demo">
+  <svg viewBox="0 0 480 178" aria-hidden="true">
+    <path d="M120 14H240V134H120Z" fill="var(--teal)" fill-opacity=".14" stroke="var(--teal)" stroke-width="3"/>
+    <text x="180" y="95" class="sample-glyph">R</text>
+    <rect id="shifted-box" x="144" y="14" width="120" height="120" fill="var(--accent)" fill-opacity=".2" stroke="var(--link)" stroke-width="3" stroke-dasharray="8 4"/>
+    <path d="M135 160h26" stroke="var(--teal)" stroke-width="3"/>
+    <text x="191" y="166">Mac</text>
+    <path d="M235 160h26" stroke="var(--link)" stroke-width="3" stroke-dasharray="7 3"/>
+    <text x="306" y="166">iPhone</text>
+  </svg>
+  <label for="box-shift">{% if page.lang == 'ko' %}오른쪽으로 이동{% else %}Horizontal shift{% endif %} <output for="box-shift">12 px</output></label>
+  <input id="box-shift" type="range" min="0" max="60" value="12" disabled>
+  <figcaption>{% if page.lang == 'ko' %}60 × 60 크기의 가상 상자 두 개를 비교합니다.{% else %}Two simulated boxes of 60 × 60 pixels.{% endif %} <strong>IoU = <span id="overlap-ratio">2880 ÷ 4320 ≈ 0.67</span></strong></figcaption>
+</figure>

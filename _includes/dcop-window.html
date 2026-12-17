@@ -1,0 +1,28 @@
+<figure class="dcop-demo" id="crop-demo">
+  <svg viewBox="0 0 520 244" aria-hidden="true">
+    <defs>
+      <pattern id="pixels" width="16" height="16" patternUnits="userSpaceOnUse">
+        <circle cx="8" cy="8" r="1.1" fill="var(--dots)"/>
+      </pattern>
+    </defs>
+    <text x="133" y="22">{% if page.lang == 'ko' %}원본 영상{% else %}Camera frame{% endif %}</text>
+    <text x="412" y="22">{% if page.lang == 'ko' %}모델 입력{% else %}Model input{% endif %}</text>
+    <rect x="5" y="37" width="256" height="160" rx="6" fill="url(#pixels)" stroke="var(--muted)"/>
+    <g id="window-guide">
+      <path d="M165 61L332 37V197L165 141Z" fill="var(--teal)" opacity=".08"/>
+      <path d="M165 61L332 37M165 141L332 197" fill="none" stroke="var(--teal)" stroke-dasharray="5 5"/>
+    </g>
+    <rect id="crop-window" x="85" y="61" width="80" height="80" fill="var(--teal)" fill-opacity=".10" stroke="var(--teal)" stroke-width="2"/>
+    <circle cx="115" cy="109" r="9" fill="var(--accent)"/>
+    <rect x="332" y="37" width="160" height="160" rx="4" fill="var(--teal)" fill-opacity=".10" stroke="var(--teal)" stroke-width="2"/>
+    <g id="crop-dot" transform="translate(392 133)">
+      <circle r="18" fill="var(--accent)"/>
+      <path d="M-24 0H24M0 -24V24" stroke="var(--ink)" stroke-width="1.5"/>
+    </g>
+    <text x="133" y="227">(550, 360)</text>
+    <text x="412" y="227" id="crop-position">(75, 120)</text>
+  </svg>
+  <label for="crop-left">{% if page.lang == 'ko' %}잘라낼 영역의 왼쪽 끝{% else %}Left edge of crop{% endif %} <output for="crop-left">400 px</output></label>
+  <input id="crop-left" type="range" min="200" max="500" value="400" step="10" disabled>
+  <figcaption>{% if page.lang == 'ko' %}가상 영상에서 점은 그대로 두고 영역만 옮깁니다. 원본의 가로 좌표는 {% else %}Only the crop moves in this illustration. The horizontal coordinate stays fixed at {% endif %}<span id="crop-equation">400 + 75 × 2 = 550</span>{% if page.lang == 'ko' %}으로 일정합니다.{% else %}.{% endif %}</figcaption>
+</figure>

@@ -193,6 +193,7 @@ kbd { margin-left: auto; font: 13px/20px var(--mono); padding-inline: 6px; borde
   border-bottom: 1px solid #2524210d;
 }
 .websockets { --tint: #dfecfc; --dots: #aac7ec; }
+.dcop { --tint: #d6f2e9; --dots: #80c6b4; }
 .shapes { --tint: #ffe7d1; --dots: #eab88b; }
 .fonts { --tint: #ece5fc; --dots: #c7b5e1; }
 .cover::before {
@@ -238,7 +239,7 @@ kbd { margin-left: auto; font: 13px/20px var(--mono); padding-inline: 6px; borde
   font-size: 1.06rem;
 }
 .chapters li + li { border-top: 1px solid var(--line); }
-.chapters span { font: .84rem var(--mono); color: var(--muted); }
+.chapters span { flex-shrink: 0; font: .84rem var(--mono); color: var(--muted); }
 .chapters a:hover, .chapters [aria-current], .chapters [aria-current] span, .toc a:hover,
 .crumbs a:hover, .source:hover, .pager a:hover { color: var(--link); }
 .reading { max-width: 920px; margin-inline: auto; }
@@ -269,6 +270,9 @@ aside .chapters span { font-size: .75rem; }
 .source .icon { width: 15px; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 20px; color: var(--muted); font-size: .92rem; }
 .crumbs span { color: var(--accent); }
+.crumbs .translation { margin-left: auto; color: var(--link); text-decoration: underline; font-weight: 580; }
+.reading:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.reading:lang(ko) :is(h1, h2, h3) { line-height: 1.35; letter-spacing: -.035em; }
 .with-aside h1 { font-size: clamp(2rem, 3.65vw, 3rem); }
 .lede { margin-top: 20px; font-size: 1.14rem; color: var(--body); }
 .pager { display: flex; gap: 20px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }

@@ -7,37 +7,44 @@ layout: default
   {% assign prev_index = page.chapter | minus: 2 %}
   {% if prev_index >= 0 %}{% assign previous = chapters[prev_index] %}{% endif %}
   {% assign following = chapters[page.chapter] %}
+  {% assign directory = '/articles.html' %}
+  {% if page.lang == 'ko' %}{% assign directory = '/index_kr.html' %}{% endif %}
 {% endif %}
 <div class="reading{% if series %} with-aside{% endif %}">
   <article>
     {% if series %}
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="{{ '/articles.html' | relative_url }}">Articles</a>
+      <nav class="crumbs" aria-label="{% if page.lang == 'ko' %}글 경로{% else %}Breadcrumb{% endif %}">
+        <a href="{{ directory | relative_url }}">{% if page.lang == 'ko' %}한국어 글{% else %}Articles{% endif %}</a>
         <span>/</span>
-        {% if page.lang == 'ko' %}
-          <a href="{{ '/index_kr.html' | relative_url }}">{{ series.title }}</a>
-        {% else %}
-          <a href="{{ '/articles.html' | relative_url }}#{{ series.id }}">{{ series.title | escape }}</a>
+        <a href="{{ directory | relative_url }}#{{ series.id }}">{{ series.title | escape }}</a>
+        {% if chapters.size > 1 %}
+          <span>/</span> {% if page.lang == 'ko' %}총 {{ chapters.size }}편 중 {{ page.chapter }}편{% else %}{{ page.chapter }} of {{ chapters.size }}{% endif %}
         {% endif %}
-        {% if chapters.size > 1 %}<span>/</span> {{ page.chapter }} of {{ chapters.size }}{% endif %}
+        {% if page.translation %}
+          {% if page.lang == 'ko' %}
+            <a class="translation" lang="en" hreflang="en" href="{{ page.translation | relative_url }}">English</a>
+          {% else %}
+            <a class="translation" lang="ko" hreflang="ko" href="{{ page.translation | relative_url }}">한국어</a>
+          {% endif %}
+        {% endif %}
       </nav>
     {% endif %}
     <h1>{{ page.title | escape }}</h1>
     {% if page.updated %}
-      <time class="article-date" datetime="{{ page.updated | date: '%Y-%m-%d' }}">Updated {{ page.updated | date: "%B %-d, %Y" }}</time>
+      <time class="article-date" datetime="{{ page.updated | date: '%Y-%m-%d' }}">{% if page.lang == 'ko' %}{{ page.updated | date: "%Y년 %-m월 %-d일" }}{% else %}Updated {{ page.updated | date: "%B %-d, %Y" }}{% endif %}</time>
     {% endif %}
     {% if page.summary %}<p class="lede">{{ page.summary | escape }}</p>{% endif %}
     {% if page.nav == 'About' %}{% include toc.html %}{% endif %}
     <div class="prose">{{ content }}</div>
     {% if series %}
-      <nav class="pager" aria-label="Continue reading">
+      <nav class="pager" aria-label="{% if page.lang == 'ko' %}이어서 읽기{% else %}Continue reading{% endif %}">
         {% if previous %}
-          <a href="{{ previous.url | relative_url }}"><span>← Previous</span>{{ previous.title | escape }}</a>
+          <a href="{{ previous.url | relative_url }}"><span>← {% if page.lang == 'ko' %}이전 글{% else %}Previous{% endif %}</span>{{ previous.title | escape }}</a>
         {% endif %}
         {% if following %}
-          <a href="{{ following.url | relative_url }}"><span>Next →</span>{{ following.title | escape }}</a>
+          <a href="{{ following.url | relative_url }}"><span>{% if page.lang == 'ko' %}다음 글{% else %}Next{% endif %} →</span>{{ following.title | escape }}</a>
         {% else %}
-          <a href="{{ '/articles.html' | relative_url }}"><span>More writing →</span>All articles</a>
+          <a href="{{ directory | relative_url }}">{% if page.lang == 'ko' %}<span>더 읽기 →</span>한국어 글 전체 보기{% else %}<span>More writing →</span>All articles{% endif %}</a>
         {% endif %}
       </nav>
     {% endif %}
@@ -45,13 +52,13 @@ layout: default
   {% if series %}
     <aside>
       {% if chapters.size > 1 %}
-        <nav aria-label="Articles in this series">
+        <nav aria-label="{% if page.lang == 'ko' %}연재 목록{% else %}Articles in this series{% endif %}">
           <h2>{{ series.title | escape }}</h2>
           {% include chapters.html %}
         </nav>
       {% endif %}
       {% include toc.html %}
-      <a class="source" href="https://github.com/{{ site.repository }}/blob/main/{{ page.path }}">View source {% include icon.html name="external" %}</a>
+      <a class="source" href="https://github.com/{{ site.repository }}/blob/main/{{ page.path }}">{% if page.lang == 'ko' %}글 원문 보기{% else %}View source{% endif %} {% include icon.html name="external" %}</a>
     </aside>
   {% endif %}
 </div>

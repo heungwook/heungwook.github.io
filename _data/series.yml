@@ -2,21 +2,32 @@
   title: OrionX Web Editor
   summary: How the React editor uses HTTP long polling and WebSockets to reach the .NET 10 report engine.
   artwork: websockets
-- id: shapes
-  title: Hidden Shape Detection
-  summary: Training models to recognize hidden shapes on iOS and Android with Core ML and TensorFlow Lite.
-  artwork: shapes
+  featured: true
+- id: dcop
+  title: DCOP Pattern Recognition
+  summary: Three ways to read printed shapes with a phone, from a mobile detector to a vision model running on the iPhone.
+  artwork: dcop
+  featured: true
 - id: fonts
   title: Fonts & Rendering
   summary: How OrionX measures glyphs in WPF and aligns text across PDF, PostScript, and HTML5 Canvas.
   artwork: fonts
+  featured: true
+- id: shapes
+  title: Hidden Shape Detection
+  summary: The original 2023 experiments with Core ML and TensorFlow Lite on iOS and Android.
+  artwork: shapes
 - id: images
   title: Hidden Image Viewer
   summary: Revealing hidden images and reading QR and Data Matrix codes with GPUImage and OpenCV.
 - id: charts
   title: .NET Data Visualization
   summary: Rendering PDF and PostScript charts with OrionX on .NET 10 and checking where labels land on the page.
+- id: dcop-ko
+  title: DCOP 인쇄 패턴 인식
+  summary: DCOPML, DCOPAI, DCOPGemma에서 인쇄된 도형을 찾고 분류하는 세 가지 방법을 살펴봅니다.
+  lang: ko
 - id: korean
-  title: 한국어 글
-  summary: 모바일 이미지 인식과 도형 디자인에 관한 개발 기록입니다.
+  title: 숨겨진 도형 인식과 디자인
+  summary: 2023년에 개발한 iOS와 Android 인식 앱, WPF 도형 편집기에 관한 기록입니다.
   lang: ko
