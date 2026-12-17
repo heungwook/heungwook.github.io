@@ -1,37 +1,156 @@
 ---
-title: Finding Shapes with DCOPGemma on iPhone
+title: From LoRA Training to iPhone Overlays with DCOPGemma
 series: dcop
 chapter: 3
 updated: 2026-12-17
 permalink: dcopgemma.html
 translation: /dcopgemma_kr.html
-summary: Gemma can find the same shape on two devices and still return different coordinates. Here’s how I compare the boxes produced on an iPhone and a Mac.
+summary: Turn a box into a training target in Python and draw that JSON in Swift. Along the way we'll mask prompt tokens, merge a LoRA adapter, call LiteRT-LM and evaluate duplicate detections.
 ---
 
-In [DCOPAI]({{ '/dcopai.html' | relative_url }}), the phone knew the position of each candidate before asking a model to classify it. For DCOPGemma I wanted to ask an on-device model a broader question. Given a crop of a camera frame, which shapes can you see, and where are they?
+[DCOPML]({{ '/dcopml.html' | relative_url }}) reads boxes from a tensor. [DCOPAI]({{ '/dcopai.html' | relative_url }}) finds the boxes first and asks a model for their names. In DCOPGemma **the model writes the coordinates as text**. If Python and Swift disagree about even one axis, a perfectly predicted answer can put a box in the wrong part of the preview.
 
-I used **Gemma 4 E2B**, a vision-language model. The live experiment draws a box around each detection on the iPhone. It stops there. Reading a final code from a group of shapes is a separate task.
+We'll follow a fictional letter R from a training example to a screen rectangle. The current iPhone camera experiment displays the positions and labels it detects. It stops before the step that would group shapes into a final code.
 
-## Matching the images used in training
+## Matching the camera input to the training images
 
-The training examples came from edge-filtered images of printed sheets. Even a photo of the same page can have a very different texture and contrast. On the iPhone, a Metal filter brings out the edges before the app takes a square crop from the center and resizes it for the model.
+The training images emphasize the edges of printed marks. An ordinary color photo of the same sheet still carries the color of the paper and changes in illumination. On the phone, a Metal filter adjusts brightness, uses a Sobel operator to measure changes along both axes and inverts the result. The app takes a square crop from the center of that filtered frame.
 
-I fine-tuned the model in Python with LoRA, which learns a small set of additional weights. After merging them into the base model, I exported a version with 8-bit weights for LiteRT-LM. Swift parses the generated text into labels and boxes for the camera overlay.
+I check the input at three points when investigating a difference.
 
-## What counts as the same box?
+| Stage | What to check |
+|---|---|
+| Preparing training data | Did an image that was already filtered pass through the filter again? |
+| Replaying on two devices | Were the JPEG bytes identical? Decoding and recompressing can change a thin stroke. |
+| Using the live camera | Does the outline drawn in the preview enclose the pixels sent to the model? |
 
-Suppose the Mac and iPhone both find a printed R. Each returns a 60 × 60 pixel box, but the iPhone puts its box 12 pixels farther to the right. The coordinates differ, so the two strings won't match. How different are the pictures?
+Several crops from a single photograph can overlap. Group by original capture before splitting a dataset to keep the same strokes out of both training and evaluation.
+
+## Writing the target for one letter in Python
+
+Start with the synthetic 1,280 × 800 frame from the first article. This time the box at `(550, 360)` is 60 pixels square. Take a 400 × 400 crop starting at `(400, 120)`. The example keeps the same window as the first article so we can compare coordinates.
+
+| Step | Order | Values |
+|---|---|---|
+| Original pixels | Left, top, right, bottom | `520, 330, 580, 390` |
+| Subtract the crop origin | X, Y, X, Y | `120, 210, 180, 270` |
+| Map each axis to 0 through 1,000 | X, Y, X, Y | `300, 525, 450, 675` |
+| Output JSON | **Y, X, Y, X** | `[525, 300, 675, 450]` |
+
+The `target` function clips the box to the crop boundaries and drops an extent that vanishes on rounding. A training dataset also needs a policy for partial objects at the edge. A barely visible character may have to be excluded from scoring. For this example we'll isolate the coordinate transform.
+
+{% capture source %}{% include_relative examples/box_study.py %}{% endcapture %}
+{% assign box_study_parts = source | split: '# ---' %}
+
+```python
+{{ box_study_parts[0] | strip }}
+```
+
+### Supervising the answer tokens
+
+For Gemma 4 E2B, the image and question are the input. Here's the text we want the model to generate, with R as our example label.
+
+```json
+[{"label":"R","box":[525,300,675,450]}]
+```
+
+Render the chat template twice using the same image and question. One rendering ends at the start of the assistant's reply. The other includes the answer and its end token. A single image expands into multiple tokens, so a character count of the question won't locate the boundary.
+
+`answer_labels([1, 9], [1, 9, 5, 2])` returns `[-100, -100, 5, 2]`. The prompt remains visible to the model, but those first positions are ignored in the loss. Stop if the first two tokens don't actually match. A mask extending just one token too far can leave the opening `[` of the JSON unsupervised.
+
+The model predicts the next token. Given `[1, 9]` it should predict 5. Given `[1, 9, 5]` it should predict the end token 2. If the probabilities assigned to those targets are `p₅` and `p₂`, the mean cross-entropy loss is `−(ln p₅ + ln p₂) / 2`. Only two of the four tokens contribute targets to the loss.
+
+## Merging a LoRA update
+
+DCOPGemma applies LoRA to selected linear projections inside the language model. We freeze the base weight `W` and learn a change `ΔW = (α / r) × B × A` through two smaller matrices. The rank `r` sets the shared dimension and `α` controls the scale of the update.
+
+For a layer with eight inputs and six outputs, the original matrix has 48 weights. With `r = 2`, `A` has dimensions 2 × 8 and `B` has dimensions 6 × 2. That leaves 28 trainable values. This small PyTorch and PEFT example takes one step on that layer, using mean squared error to push each output toward one.
+
+```python
+{% include_relative examples/merge_lora.py %}
+```
+
+There are two checks here. An adapter that never learned anything could still pass a before-and-after merge check. First verify that an optimization step changed the output. Then check that `merge_and_unload()` produces the same output with the single weight `W + ΔW`.
+
+For deployment, the merged model is converted to a LiteRT-LM bundle with 8-bit weights. The check above covers the floating-point merge. To isolate the effects of quantization, run the same images before and after conversion and compare their boxes and labels again.
+
+## Calling LiteRT-LM on the iPhone
+
+The app reuses the expensive engine and creates a fresh conversation for each image. Otherwise earlier shapes and answers can become context for the next frame. If another call arrives while the engine is loading, it awaits the in-progress task. Caching only the finished engine can let a second initialization start during an `await`.
+
+The following integration uses LiteRT-LM 0.18.1 in an iOS project. The caller supplies the model path, cache directory, a prompt appropriate for the model and token budgets.
+
+```swift
+{% include_relative examples/LocalVision.swift %}
+```
+
+- Set `visionBackend` so the engine initializes the image executor. Check both the language and vision backends when investigating missing detections.
+- Using `topK` of 1 removes random selection among competing next tokens. Floating-point calculations can still differ across devices.
+- Join text chunks without a separator. If the number `525` arrives as `52` and `5`, inserting a space breaks the JSON.
+
+The example propagates GPU initialization errors. The app also has a CPU fallback, so record which engine was actually created when comparing runs. A crowded image takes more tokens to describe. Time to the first token and time to the last closing bracket answer different questions.
+
+## Projecting a box into the Swift preview
+
+For diagnostics, this parser rejects the entire response if even one item is malformed. It distinguishes the valid empty list `[]` from the truncated response `[`. That gives us a baseline for comparing the app's recovery of partial responses.
+
+{% capture source %}{% include_relative examples/PreviewBoxes.swift %}{% endcapture %}
+{% assign previewboxes_parts = source | split: '// ---' %}
+
+```swift
+{{ previewboxes_parts[0] | strip }}
+```
+
+The original X is `400 + 300 × 400 / 1000 = 520` and Y is `120 + 525 × 400 / 1000 = 330`. Those are pixels in the camera frame. Filling the camera preview requires one more transform.
+
+For a 400 × 400 view the `aspectFill` scale is `max(400/1280, 400/800) = 0.5`. The image becomes 640 × 400. We lose 120 units on each side, so the top left corner of the box becomes `(520 × 0.5 − 120, 330 × 0.5) = (140, 165)`.
+
+```swift
+{{ previewboxes_parts[1] | strip }}
+```
+
+The detector input in the first article used `min` to fit the whole frame inside the model. The display uses `max` to fill the view. Confuse the two and a correctly decoded box still misses the letter.
+
+## One box's IoU and two lists' agreement
+
+Move a box 12 pixels to the right. The overlap is 48 pixels wide and 60 high. Dividing the intersection area by the union area gives `2880 / (3600 + 3600 − 2880) ≈ 0.67`.
 
 {% include dcop-overlap.html %}
 
-The shared area is 48 pixels wide and 60 high, or 2,880 square pixels. Add the two box areas and subtract the shared area once to get a union of 4,320. Dividing the intersection by the union gives **IoU**, short for intersection over union. In this example, `2,880 ÷ 4,320 ≈ 0.67`.
+Suppose the first run returns R and B. The second returns two copies of R and one E. Both R boxes overlap the original. Counting each independently would give credit twice for finding the same letter.
 
-Slide the boxes together and IoU reaches 1. If one device calls the letter B, though, the labels still disagree. When comparing runs I check both the label and the overlap, and count detections that have no partner on the other device.
+```python
+{{ box_study_parts[1] | strip }}
+```
 
-## Agreement and accuracy answer different questions
+We pair boxes with matching labels in descending order of IoU. After using a box we remove it from consideration. This greedy approach is easy to implement, although it doesn't guarantee the largest possible sum of overlaps across all assignments.
 
-Both devices could call the letter B and both would be wrong. Comparing their output tells me how closely two runtimes agree. To test accuracy I also need examples labeled independently of either device.
+<details class="sample" markdown="1">
+<summary>Python inputs with a duplicate R and a misclassified B</summary>
 
-Replaying identical saved inputs removes camera shake and focus changes from the comparison. The live camera adds work back in. The preview filter can share the GPU with the model, and a crowded image gives the model more coordinates to write. That's why time to the first token alone tells us little about when the last box will appear.
+```python
+{{ box_study_parts[2] | strip }}
+```
 
-Across the three experiments, the source of the coordinates changed. [DCOPML]({{ '/dcopml.html' | relative_url }}) tracks a moving crop. [DCOPAI]({{ '/dcopai.html' | relative_url }}) saves a position for each numbered cell. In DCOPGemma the model writes the coordinates itself, so measuring the overlap becomes part of testing the model.
+</details>
+
+With `minimum=0.6` in this fictional example, only one pair of R boxes survives. Object agreement across the two lists is `1 / (2 + 3 − 1) = 0.25`. Disable the label check and B and E also match at the same location. This separates a classification difference from a localization difference. To find instances where both models made the same mistake, we need independent ground truth.
+
+## Passing the Python output to Swift
+
+[box_study.py]({{ '/pages/dcop/examples/box_study.py' | relative_url }}){:download="box_study.py"} and [PreviewBoxes.swift]({{ '/pages/dcop/examples/PreviewBoxes.swift' | relative_url }}){:download="PreviewBoxes.swift"} run without a model file. Pipe only the first line of output to the JSON file to check that the two programs agree about coordinate order.
+
+```sh
+python3 box_study.py
+python3 box_study.py | head -n 1 > sample.json
+swift PreviewBoxes.swift sample.json
+```
+
+```text
+[{"label":"R","box":[525,300,675,450]}]
+IoU = 0.667
+agreement = 0.25
+(140.0, 165.0, 30.0, 30.0)
+```
+
+The last line gives the view's X, Y, width and height. All the values above come from synthetic examples. Run [merge_lora.py]({{ '/pages/dcop/examples/merge_lora.py' | relative_url }}){:download="merge_lora.py"} separately with PyTorch and PEFT installed. [LocalVision.swift]({{ '/pages/dcop/examples/LocalVision.swift' | relative_url }}){:download="LocalVision.swift"} belongs in an iOS app with LiteRT-LM and a compatible model.

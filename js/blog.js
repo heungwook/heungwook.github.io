@@ -133,6 +133,9 @@ for (const block of document.querySelectorAll('.prose pre, .prose table:not(.his
   overflowObserver.observe(block);
 }
 
+const copyLabels = root.lang === 'ko'
+  ? { ready: '코드 복사', done: '복사 완료', failed: '복사할 수 없음' }
+  : { ready: 'Copy code', done: 'Copied!', failed: 'Copy unavailable' };
 for (const pre of document.querySelectorAll('.prose pre')) {
   const code = pre.querySelector('code');
   if (!code) continue;
@@ -144,16 +147,16 @@ for (const pre of document.querySelectorAll('.prose pre')) {
   pre.before(bar);
   if (navigator.clipboard) {
     const copy = document.createElement('button');
-    copy.textContent = 'Copy code';
+    copy.textContent = copyLabels.ready;
     copy.setAttribute('aria-live', 'polite');
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent);
-        copy.textContent = 'Copied!';
+        copy.textContent = copyLabels.done;
       } catch {
-        copy.textContent = 'Copy unavailable';
+        copy.textContent = copyLabels.failed;
       }
-      setTimeout(() => { copy.textContent = 'Copy code'; }, 1800);
+      setTimeout(() => { copy.textContent = copyLabels.ready; }, 1800);
     });
     bar.append(copy);
   }
