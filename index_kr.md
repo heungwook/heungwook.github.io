@@ -4,7 +4,7 @@ title: 한국어 글
 lang: ko
 listed: true
 permalink: index_kr.html
-summary: 스마트폰으로 인쇄된 도형을 읽는 방법과 도형 편집기의 개발 과정을 기록합니다.
+summary: OrionX MCP와 AI Assistant로 문서를 편집하는 과정, 스마트폰으로 인쇄된 도형을 읽는 방법과 도형 편집기 개발 기록을 담았습니다.
 ---
 
 {% assign groups = site.data.series | where: 'lang', 'ko' %}

@@ -192,6 +192,7 @@ kbd { margin-left: auto; font: 13px/20px var(--mono); padding-inline: 6px; borde
   background: var(--tint);
   border-bottom: 1px solid #2524210d;
 }
+.orionx-ai { --tint: #ffe8ce; --dots: #e5ab79; }
 .websockets { --tint: #dfecfc; --dots: #aac7ec; }
 .dcop { --tint: #d6f2e9; --dots: #80c6b4; }
 .shapes { --tint: #ffe7d1; --dots: #eab88b; }
@@ -465,6 +466,17 @@ dialog li small { display: block; font-weight: 430; color: var(--muted); }
   color: var(--muted);
   font-size: .88rem;
 }
+.with-aside article > .toc {
+  border-block: 1px solid var(--line);
+  padding-block: 12px;
+}
+
+/* The blog marks scrollable code blocks with tabindex. */
+.code-bar .wrap-lines { margin-inline-start: auto; }
+.code-bar:not(:has(+ pre[tabindex])) .wrap-lines[aria-pressed="false"] { display: none; }
+.code-bar .wrap-lines[aria-pressed="true"] { color: var(--link); text-decoration: underline; }
+.prose pre.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+
 .prose .sample {
   padding: 14px 18px;
   border: 1px solid var(--line);

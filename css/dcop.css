@@ -1,14 +1,3 @@
-article > .toc {
-  border-block: 1px solid var(--line);
-  padding-block: 12px;
-}
-
-/* The blog marks scrollable code blocks with tabindex. */
-.code-bar .wrap-lines { margin-inline-start: auto; }
-.code-bar:not(:has(+ pre[tabindex])) .wrap-lines[aria-pressed="false"] { display: none; }
-.code-bar .wrap-lines[aria-pressed="true"] { color: var(--link); text-decoration: underline; }
-.prose pre.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
-
 .dcop-demo {
   --teal: #137367;
   background: var(--surface);

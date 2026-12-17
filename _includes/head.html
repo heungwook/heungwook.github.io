@@ -26,5 +26,8 @@
 {% if page.series == 'dcop' or page.series == 'dcop-ko' %}
   <link rel="stylesheet" href="{{ '/css/dcop.css' | relative_url }}">
   <script type="module" src="{{ '/js/dcop.js' | relative_url }}"></script>
+{% elsif page.series == 'orionx-ai' or page.series == 'orionx-ai-ko' %}
+  <link rel="stylesheet" href="{{ '/css/orionx-ai.css' | relative_url }}">
+  <script type="module" src="{{ '/js/orionx-ai.js' | relative_url }}"></script>
 {% endif %}
 <script defer src="{{ '/js/blog.js' | relative_url }}"></script>

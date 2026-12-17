@@ -1,3 +1,8 @@
+- id: orionx-ai
+  title: OrionX MCP & AI Assistant
+  summary: Follow a 3 mm change to an invoice from a chat message to the Windows report designer.
+  artwork: orionx-ai
+  featured: true
 - id: websockets
   title: OrionX Web Editor
   summary: How the React editor uses HTTP long polling and WebSockets to reach the .NET 10 report engine.
@@ -12,7 +17,6 @@
   title: Fonts & Rendering
   summary: How OrionX measures glyphs in WPF and aligns text across PDF, PostScript, and HTML5 Canvas.
   artwork: fonts
-  featured: true
 - id: shapes
   title: Hidden Shape Detection
   summary: The original 2023 experiments with Core ML and TensorFlow Lite on iOS and Android.
@@ -23,6 +27,10 @@
 - id: charts
   title: .NET Data Visualization
   summary: Rendering PDF and PostScript charts with OrionX on .NET 10 and checking where labels land on the page.
+- id: orionx-ai-ko
+  title: OrionX MCP와 AI Assistant
+  summary: 청구서 제목을 3mm 옮기는 예제로 데스크톱 MCP 서버와 AI Assistant의 동작을 따라갑니다.
+  lang: ko
 - id: dcop-ko
   title: DCOP 인쇄 패턴 인식
   summary: DCOPML, DCOPAI, DCOPGemma에서 인쇄된 도형을 찾고 분류하는 세 가지 방법을 살펴봅니다.

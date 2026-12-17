@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 60" shape-rendering="crispEdges">
+  <!-- Paper, selection handles and a chat bubble, on the blog's pixel grid. -->
+  <path fill="#eab480" d="M16 48h63v4H16zm13 4h62v2H29zm54-5h17v3H83z"/>
+  <g fill="#352924">
+    <path d="M21 8h45v2h3v2h2v2h2v2h2v2h2v33H21z"/>
+    <path fill="#fffdf4" d="M23 10h41v11h11v28H23z"/>
+    <path fill="#fac083" d="M66 11h1v2h2v2h2v2h2v2h-7z"/>
+    <path fill="#f5d8b4" d="M23 47h52v2H23zm43-26h9v2h-9z"/>
+    <path d="M32 18h21v3H32zm-4 12h41v2H28zm0 6h21v2H28zm0 5h14v2H28z"/>
+    <path fill="#d5501e" d="M29 14h28v1H29zm0 10h28v1H29zm0-9h1v9h-1zm27 0h1v9h-1z"/>
+    <path fill="#d5501e" d="M28 13h3v3h-3zm27 0h3v3h-3zM28 23h3v3h-3zm27 0h3v3h-3z"/>
+    <path d="M62 25h32v2h2v2h2v12h-2v2h-2v2H78v2h-3v2h-3v2h-5v-6h-5v-2h-2V27h2z"/>
+    <path fill="#ff8546" d="M62 27h32v2h2v12h-2v2H76v2h-3v2h-2v2h-2v-6h-7z"/>
+    <path fill="#ffbc79" d="M62 27h32v2H62z"/>
+    <path d="M69 33h4v4h-4zm8 0h4v4h-4zm8 0h4v4h-4z"/>
+    <path fill="#ad431c" d="M87 8h2v4h4v2h-4v4h-2v-4h-4v-2h4zm10 10h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
+  </g>
+</svg>

@@ -24,6 +24,8 @@ The desktop tools use WPF and WinForms. The React and TypeScript editor works wi
 
 ### Engineering notes
 
+- [OrionX MCP]({{ '/orionx_mcp.html' | relative_url }}) — moving a title in an open design, checking the result and saving a copy.
+- [OrionX AI Assistant]({{ '/orionx_ai_assistant.html' | relative_url }}) — how the WPF host turns a chat request into an approved local edit. [한국어 연재]({{ '/index_kr.html#orionx-ai-ko' | relative_url }}){:lang="ko"}
 - [Web editor]({{ '/doc202401_01_overview.html' | relative_url }}) — how a browser session reaches the report engine over HTTP long polling or WebSockets.
 - [Fonts and rendering]({{ '/usingfonts_overview.html' | relative_url }}) — how to keep Latin and Korean text aligned across print and web output.
 - [Charts in .NET 10]({{ '/dotnet_datavisualization_01.html' | relative_url }}) — how OrionX places chart labels in PDF and PostScript.
